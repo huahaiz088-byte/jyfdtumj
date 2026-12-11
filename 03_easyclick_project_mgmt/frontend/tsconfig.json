@@ -1,0 +1,41 @@
+{
+  "_comment": [
+    "EC Project Manager - TypeScript配置",
+    "",
+    "@author 老鬼 <1156346325@qq.com>",
+    "@官网: https://junjie.laoguicom.top",
+    "@开源地址: https://gitee.com/Mr_laogui/easy-click-project-management",
+    "@version 1.0.0",
+    "@license MIT",
+    "@copyright (c) 2025 EC Project Manager",
+    "@description TypeScript编译配置",
+    "  - 编译选项",
+    "  - 路径配置",
+    "  - 包含文件",
+    "",
+    "本项目遵循MIT开源协议，您可以自由使用、修改和分发本代码，但请保留上述版权信息。"
+  ],
+  "compilerOptions": {
+    "target": "ES2020",
+    "useDefineForClassFields": true,
+    "module": "ESNext",
+    "lib": ["ES2020", "DOM", "DOM.Iterable"],
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "jsx": "preserve",
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["src/*"]
+    }
+  },
+  "include": ["src/**/*.ts", "src/**/*.d.ts", "src/**/*.tsx", "src/**/*.vue"],
+  "references": [{ "path": "./tsconfig.node.json" }]
+}
