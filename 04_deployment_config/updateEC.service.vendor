@@ -1,0 +1,17 @@
+[Unit]
+Description=EasyClick Update EC Service
+After=network.target
+
+[Service]
+Type=forking
+WorkingDirectory=/data/ecupdate-linux
+ExecStart=/data/ecupdate-linux/updateEC-service.sh start
+ExecStop=/data/ecupdate-linux/updateEC-service.sh stop
+ExecReload=/data/ecupdate-linux/updateEC-service.sh restart
+PIDFile=/data/ecupdate-linux/updateEC.pid
+Restart=on-failure
+RestartSec=10
+User=root
+
+[Install]
+WantedBy=multi-user.target
