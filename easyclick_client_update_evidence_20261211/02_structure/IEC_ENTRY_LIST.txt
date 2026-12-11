@@ -1,0 +1,31 @@
+# IEC 容器内条目清单（来自本地已解出的目录树）
+# 来源: _momo_iec_out/  —— 注意：除 layout/res/1781099027325.png 外，其余文件均为 11-25 B 的**名字占位**，不是真实内容
+# 结论: 能列条目、拿不到明文（IEC2 整体加密，熵 7.9999）
+# 列: bytes  relpath
+       16  __release__.info
+       12  jar\main.clz
+       12  jar\main.jar
+       24  layout\css\elementui.css
+       35  layout\css\fonts\element-icons.woff
+       25  layout\file_selector.html
+       17  layout\index.html
+       25  layout\intr - 副本.html
+       16  layout\intr.html
+       16  layout\main.html
+       20  layout\main-old.html
+       17  layout\other.html
+  7744938  layout\res\1781099027325.png
+       17  layout\timer.html
+      113  META-INF\MANIFEST.MF
+       20  plugin\moyufuzhu.apk
+       22  res\20260419223325.png
+       22  res\20260420081431.png
+       22  res\20260425073450.png
+       20  res\pinyin-data.json
+       15  res\update.json
+       25  slib\ECtools - 副本 (2)
+       18  slib\README_API.md
+       15  slib\ruler.json
+       14  uijar\main.clz
+       12  uijar\ui.jar
+       11  update.json

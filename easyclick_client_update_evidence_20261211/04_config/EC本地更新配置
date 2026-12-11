@@ -1,0 +1,6 @@
+{
+  "update_url": "http://xxx.xxx.xxx:3008/update?project=项目名",
+  "version": "1.0.0"
+}
+
+update.json 文件修改为上面的 
