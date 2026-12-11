@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<!--
+ * EasyClick 项目热更新系统 - 日志监控模块 [RUST重构版]
+ *
+ * @author 老鬼 <1156346325@qq.com>
+ * @version 2.0 [RUST重构版]
+ * @license MIT
+ * @copyright (c) 2025 EasyClick Team
+ * @description EasyClick项目热更新系统的日志监控界面
+ *  - 实时显示服务器日志
+ *  - 支持多级日志筛选(INFO/ERROR/WARN/REQUEST/UPDATE)
+ *  - 支持关键词搜索
+ *  - 系统资源监控(CPU/内存/磁盘)
+ *  - 昼夜模式切换
+ * @repository https://gitee.com/Mr_laogui/EasyClickupdateIecRust
+ * @last-modified 2025-10-10
+ *
+ * 本项目遵循MIT开源协议，您可以自由使用、修改和分发本代码，但请保留上述版权信息。
+-->
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta content="width=device-width, initial-scale=1.0" name="viewport">
+    <title>EasyClickIEC热更新系统日志</title>
+    <link href="image/logo.png" rel="icon">
+    <link rel="preload" href="image/bg.png" as="image" fetchpriority="high">
+
+    <link rel="stylesheet" href="/static/css/base/variables.css">
+    <link rel="stylesheet" href="/static/css/core/header.css">
+    <link rel="stylesheet" href="/static/css/core/container.css">
+    <link rel="stylesheet" href="/static/css/pages/logs.css">
+    <link rel="stylesheet" href="/static/css/core/ui-components.css">
+    <link rel="stylesheet" href="/static/css/core/theme-toggle.css">
+    <link rel="stylesheet" href="/static/css/core/icons.css">
+    <link rel="stylesheet" href="/static/css/core/mask.css">
+    <link rel="stylesheet" href="/static/css/core/tooltip.css">
+    <link rel="stylesheet" href="/static/css/core/dialog.css">
+    <link rel="stylesheet" href="/static/css/core/footer.css">
+
+</head>
+
+<body>
+
+    <div class="background-container"></div>
+    <div class="overlay-mask mask-layer" id="overlayMask"></div>
+
+    <div class="glass-container day-mode">
+
+        <header class="header-container">
+            <div class="header-logo">
+                <img alt="EasyClick Logo" src="image/logo.png"
+                    style="max-height: 40px; max-width: 120px; object-fit: contain;">
+            </div>
+            <div class="header-content">
+                <h1 class="header-title">EasyClickIEC热更新系统日志</h1>
+                <div class="header-subtitle-container">
+                    <p class="header-subtitle">实时监控系统运行状态和操作记录</p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <button type="button" class="header-action-btn" onclick="location.href='/static/upload.html'"
+                    title="上传">
+                    <div class="icon icon-upload"></div>
+                </button>
+                <button type="button" class="header-action-btn" onclick="location.href='/static/version-manager.html'"
+                    title="管理">
+                    <div class="icon icon-manage"></div>
+                </button>
+                <button type="button" id="darkModeToggle" class="header-action-btn theme-toggle" aria-label="切换夜间模式"
+                    title="切换夜间模式">
+
+                </button>
+            </div>
+        </header>
+
+        <!-- 系统监控区域 -->
+        <div class="stats-container card content-card">
+            <div class="stat-item" data-label="CPU使用率">
+                <span id="cpuUsage" data-extra="(48核)">--%</span>
+            </div>
+            <div class="stat-item" data-label="内存使用">
+                <span id="memoryUsage">--MB</span>
+            </div>
+            <div class="stat-item" data-label="应用内存">
+                <span id="appMemory">--MB</span>
+            </div>
+            <div class="stat-item" data-label="磁盘使用">
+                <span id="diskUsage">--%</span>
+            </div>
+        </div>
+
+
+        <div class="control-container card content-card">
+            <div class="filter-buttons">
+                <button class="btn-log-level filter-buttons selected" data-level="all" data-tooltip="显示所有日志">全部</button>
+                <button class="btn-log-level filter-buttons" data-level="INFO" data-tooltip="仅显示信息日志">信息</button>
+                <button class="btn-log-level filter-buttons" data-level="ERROR" data-tooltip="仅显示错误日志">错误</button>
+                <button class="btn-log-level filter-buttons" data-level="WARN" data-tooltip="仅显示警告日志">警告</button>
+                <button class="btn-log-level filter-buttons" data-level="REQUEST" data-tooltip="仅显示请求日志">请求</button>
+                <button class="btn-log-level filter-buttons" data-level="UPDATE" data-tooltip="仅显示更新日志">更新</button>
+            </div>
+
+            <div class="search-container">
+                <span class="search-input-container">
+                    <input class="search-box" id="searchInput" placeholder="搜索日志内容..." type="text">
+                    <button class="clear-search-btn" onclick="clearSearch()">×</button>
+                </span>
+            </div>
+
+            <div class="controls-group">
+                <span id="logCount" class="page-info">共0条日志</span>
+                <select id="autoRefresh" class="select-dropdown">
+                    <option value="10000">自动刷新 (10秒)</option>
+                    <option value="30000">自动刷新 (30秒)</option>
+                    <option value="60000">自动刷新 (1分钟)</option>
+                    <option value="0">不自动刷新</option>
+                </select>
+                <button class="btn" onclick="refreshLogs(); event.preventDefault();" data-tooltip="重新加载日志">🔄
+                    刷新</button>
+                <button class="btn" onclick="clearLogs(); return false;" data-tooltip="⚠️ 清空所有日志(不可恢复)">🗑️
+                    清空</button>
+            </div>
+        </div>
+
+        <div class="log-container card content-card">
+            <div class="log-content" id="logContent">
+                <div class="empty-log">正在加载日志...</div>
+            </div>
+        </div>
+
+
+
+        <!-- 静态对话框结构  -->
+        <div id="dialogOverlay" class="modal">
+            <div class="modal-content dialog-type-warning">
+                <h3 class="dialog-title">⚠️ 确定要清空所有日志吗？</h3>
+                <p class="dialog-message">此操作不可撤销！</p>
+                <div class="confirm-buttons">
+                    <button class="btn" id="confirmClear">确定</button>
+                    <button class="btn" id="cancelClear">取消</button>
+                </div>
+            </div>
+        </div>
+        <script>
+
+            let autoRefreshInterval = null;
+            let currentFilter = 'all';
+            document.querySelector('.btn-log-level[data-level="all"]').classList.add('selected');
+            let currentSearch = '';
+
+            document.addEventListener('DOMContentLoaded', function () {
+                loadLogs();
+                setupAutoRefresh();
+                setupFilterButtons();
+                setupSearch();
+                setupDarkMode();
+                startSystemMonitor();
+
+            });
+
+            function setupDarkMode() {
+                const toggle = document.getElementById('darkModeToggle');
+                const isDark = localStorage.getItem('darkMode') === 'true';
+                document.documentElement.classList.toggle('dark', isDark);
+                toggle.classList.toggle('dark-mode', isDark);
+                toggle.addEventListener('click', () => {
+                    const isNowDark = !document.documentElement.classList.contains('dark');
+                    document.documentElement.classList.toggle('dark', isNowDark);
+                    toggle.classList.toggle('dark-mode', isNowDark);
+                    localStorage.setItem('darkMode', isNowDark);
+                });
+            }
+
+            let lastStatsUpdate = 0;
+            let cachedStats = null;
+
+            async function startSystemMonitor() {
+                updateSystemStats();
+                setInterval(updateSystemStats, 600000);
+            }
+
+            async function updateSystemStats() {
+                const now = Date.now();
+
+                if (cachedStats && now - lastStatsUpdate < 540000) {
+                    updateStatsUI(cachedStats);
+                    return;
+                }
+
+                try {
+                    const stats = await fetchSystemStats();
+                    cachedStats = stats;
+                    lastStatsUpdate = now;
+                    updateStatsUI(stats);
+                } catch (error) {
+                    console.error('获取系统状态失败:', error);
+                    if (cachedStats) {
+                        updateStatsUI(cachedStats);
+                    } else {
+                        document.getElementById('cpuUsage').textContent = '--%';
+                        document.getElementById('memoryUsage').textContent = '--MB';
+                        document.getElementById('appMemory').textContent = '--MB';
+                        document.getElementById('diskUsage').textContent = '--%';
+                    }
+                }
+            }
+
+            function updateStatsUI(stats) {
+                document.getElementById('cpuUsage').textContent =
+                    `${Math.round(stats.cpu.usage * 100)}% (${stats.cpu.cores}核)`;
+
+                const totalMem = (stats.memory.total / 1024 / 1024).toFixed(1);
+                const usedMem = (stats.memory.used / 1024 / 1024).toFixed(1);
+                document.getElementById('memoryUsage').textContent =
+                    `${usedMem}MB/${totalMem}MB (${Math.round(stats.memory.usage * 100)}%)`;
+
+                const appMem = (stats.appMemory / 1024 / 1024).toFixed(1);
+                document.getElementById('appMemory').textContent =
+                    `${appMem}MB`;
+
+                document.getElementById('diskUsage').textContent =
+                    `${Math.round(stats.disk.usage * 100)}% (${stats.disk.freeGB || '0GB'}可用)`;
+            }
+
+            async function fetchSystemStats() {
+                try {
+                    const response = await fetch('/api/get/system-stats');
+                    if (!response.ok) {
+                        const errorData = await response.json();
+                        throw new Error(errorData.error || '获取系统状态失败');
+                    }
+                    return await response.json();
+                } catch (error) {
+                    console.error('系统监控错误:', error.message);
+
+                    const systemMonitor = document.querySelector('.system-monitor');
+                    if (systemMonitor) {
+                        systemMonitor.innerHTML = `
+                    <div style="color:var(--error-color); text-align:center; width:100%">
+                        ${error.message}
+                    </div>
+                `;
+                    }
+
+                    return {
+                        cpu: {
+                            usage: Math.random() * 0.5,
+                            cores: navigator.hardwareConcurrency || 4
+                        },
+                        memory: {
+                            total: 8 * 1024 * 1024 * 1024,
+                            used: 3 * 1024 * 1024 * 1024,
+                            usage: 0.375
+                        },
+                        appMemory: 200 * 1024 * 1024,
+                        disk: {
+                            usage: 0.65,
+                            free: 120
+                        }
+                    };
+                }
+            }
+
+
+            let totalLogs = 0;
+
+            function updateLogCount() {
+                const logCountElement = document.getElementById('logCount');
+                if (logCountElement) {
+                    logCountElement.textContent = `共${totalLogs}条日志`;
+                }
+            }
+
+            async function loadLogs(initialLoad = false) {
+                const url = `/api/get/log`;
+                const logContent = document.getElementById('logContent');
+
+                if (!initialLoad) {
+                    logContent.innerHTML = '<div class="loading-indicator">⏳ 加载日志中...</div>';
+                }
+
+                try {
+                    const response = await fetch(url, {
+                        headers: {
+                            'Accept': 'application/json'
+                        },
+                        cache: 'no-store'
+                    });
+
+                    if (!response.ok) {
+                        throw new Error(`HTTP错误: ${response.status}`);
+                    }
+
+                    const data = await response.json();
+
+                    if (data.logs && data.logs.length > 0) {
+                        displayLogs(data.logs);
+                        totalLogs = data.total || data.logs.length;
+                        updateLogCount();
+
+                        if (data.checksum) {
+                            verifyLogChecksum(data.logs, data.checksum);
+                        }
+                    } else {
+                        console.warn('No logs returned from API', data);
+                        logContent.innerHTML = `
+                    <div class="empty-log">
+                        ⚠️ 没有获取到日志数据
+                        <div style="margin-top:10px; font-size:12px; color:var(--text-light)">
+                            筛选条件: ${currentFilter === 'all' ? '全部' : currentFilter}
+                        </div>
+                    </div>`;
+                    }
+                } catch (error) {
+                    console.error('日志加载错误:', error);
+                    const errorMsg = error.message.includes('Failed to fetch')
+                        ? '网络连接失败，请检查网络后重试'
+                        : `加载日志失败: ${error.message}`;
+
+                    logContent.innerHTML = `
+                <div class="empty-log">
+                    ❌ ${errorMsg}
+                    <button onclick="loadLogs()" style="margin-top:10px;" class="btn btn-primary">
+                        重试
+                    </button>
+                </div>`;
+                }
+            }
+
+            function displayLogs(logEntries) {
+                const logContent = document.getElementById('logContent');
+                logContent.innerHTML = '<div class="loading-indicator">⏳ 加载日志中...</div>';
+
+                if (!logEntries || !Array.isArray(logEntries) || logEntries.length === 0) {
+                    logContent.innerHTML = '<div class="empty-log">📝 没有日志数据</div>';
+                    return;
+                }
+
+                let visibleCount = 0;
+                let html = '';
+
+                logEntries.forEach(entry => {
+                    try {
+
+                        if (typeof entry === 'string') {
+                            try {
+                                entry = JSON.parse(entry);
+                            } catch (e) {
+                                entry = {
+                                    message: entry,
+                                    timestamp: new Date().toISOString(),
+                                    level: 'INFO'
+                                };
+                            }
+                        } else if (typeof entry !== 'object' || entry === null) {
+                            entry = {};
+                        }
+
+                        entry.timestamp = entry.timestamp || new Date().toISOString();
+                        entry.level = entry.level || 'INFO';
+                        entry.message = entry.message || '';
+
+                        const timestamp = entry.timestamp ? new Date(entry.timestamp).toLocaleString('zh-CN') : new Date().toISOString();
+
+                        const level = entry.level || 'INFO';
+                        let normalizedLevel = level.toUpperCase(); // 确保统一大写
+                        if (normalizedLevel === 'WARNING') normalizedLevel = 'WARN';
+                        const levelClass = `level-${normalizedLevel.toLowerCase()}`;
+                        const message = entry.message || '';
+
+                        let entryHtml = `
+                <div class="log-entry">
+                    <span class="timestamp">${timestamp}</span>
+                    <span class="${levelClass}">[${normalizedLevel}]</span>
+                    <span class="message">${escapeHtml(message)}</span>
+            `;
+
+                        if (entry.clientIP) {
+                            entryHtml += ` <span class="ip-address">IP: ${entry.clientIP}</span>`;
+                        }
+                        if (entry.project) {
+                            entryHtml += ` <span style="color:#CE9178">项目: ${entry.project}</span>`;
+                        }
+                        if (entry.method && entry.path) {
+                            const is404 = entry.statusCode === 404;
+                            entryHtml += ` <span style="color:${is404 ? 'var(--error-color)' : '#9CDCFE'}">${entry.method} ${entry.path}</span>`;
+                        }
+                        if (entry.statusCode) {
+                            const isError = entry.statusCode >= 400;
+                            entryHtml += ` <span style="color:${isError ? 'var(--error-color)' : 'var(--success-color)'}">状态码: ${entry.statusCode}</span>`;
+                            if (isError) {
+                                entryHtml += ` <span style="color:var(--error-color)">错误</span>`;
+                            }
+                        }
+                        if (entry.durationMs !== null && entry.durationMs !== undefined) {
+                            entryHtml += ` <span style="color:#B5CEA8">耗时: ${entry.durationMs}ms</span>`;
+                        }
+
+                        entryHtml += `</div>`;
+
+                        if (applyFilters(entry)) {
+                            html += entryHtml;
+                            visibleCount++;
+                        }
+                    } catch (e) {
+                        console.error('日志条目处理错误:', e);
+                        const errorHtml = `
+                <div class="log-entry">
+                    <span class="timestamp">${new Date().toISOString()}</span>
+                    <span class="level-error">[ERROR]</span>
+                    <span class="message">日志解析错误: ${escapeHtml(e.message)}</span>
+                    <span style="color:#CE9178">原始内容: ${escapeHtml(JSON.stringify(entry))}</span>
+                </div>
+            `;
+                        html += errorHtml;
+                        visibleCount++;
+                    }
+                });
+
+                const fragment = document.createDocumentFragment();
+                const tempDiv = document.createElement('div');
+                tempDiv.innerHTML = html || '<div class="empty-log">🔍 没有匹配的日志条目</div>';
+
+                while (tempDiv.firstChild) {
+                    fragment.appendChild(tempDiv.firstChild);
+                }
+
+                logContent.innerHTML = '';
+                logContent.appendChild(fragment);
+
+                if (visibleCount > 0) {
+                    logContent.scrollTo({
+                        top: logContent.scrollHeight,
+                        behavior: 'smooth'
+                    });
+                }
+            }
+
+            function applyFilters(entry) {
+
+                const entryLevel = entry.level ? entry.level.toUpperCase() : 'INFO';
+                const normalizedEntryLevel = entryLevel === 'WARNING' ? 'WARN' : entryLevel;
+
+                if (currentFilter !== 'all') {
+                    const normalizedFilter = currentFilter === 'WARNING' ? 'WARN' : currentFilter;
+                    if (normalizedEntryLevel !== normalizedFilter) {
+
+                        return false;
+                    }
+                }
+
+                return applySearch(entry.message + (entry.clientIP || '') + (entry.project || ''));
+            }
+
+            function applySearch(text) {
+                if (!currentSearch) return true;
+                return text.toLowerCase().includes(currentSearch.toLowerCase());
+            }
+
+            function escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+
+            const updateStats = (total) => {
+                document.getElementById('logCount').textContent = `共${total}条日志`;
+            };
+
+            function setupAutoRefresh() {
+                const select = document.getElementById('autoRefresh');
+
+                const savedInterval = localStorage.getItem('autoRefreshInterval');
+                if (savedInterval) {
+                    select.value = savedInterval;
+                    if (savedInterval > 0) {
+                        startAutoRefresh(parseInt(savedInterval));
+                    }
+                } else {
+                    select.value = '0';
+                }
+
+                select.addEventListener('change', function () {
+                    const interval = parseInt(this.value);
+                    localStorage.setItem('autoRefreshInterval', interval);
+                    if (interval > 0) {
+                        startAutoRefresh(interval);
+                    } else {
+                        stopAutoRefresh();
+                    }
+                });
+            }
+
+            function startAutoRefresh(interval = 5000) {
+                stopAutoRefresh();
+                if (interval > 0) {
+                    autoRefreshInterval = setInterval(loadLogs, interval);
+                }
+            }
+
+            function stopAutoRefresh() {
+                if (autoRefreshInterval) {
+                    clearInterval(autoRefreshInterval);
+                    autoRefreshInterval = null;
+                }
+            }
+
+            function setupFilterButtons() {
+                const buttons = document.querySelectorAll('.btn-log-level');
+                const handleClick = (btn) => {
+                    buttons.forEach(b => b.classList.remove('selected'));
+                    btn.classList.add('selected');
+                    currentFilter = btn.dataset.level;
+                    loadLogs();
+                };
+
+                buttons.forEach(btn => btn.addEventListener('click', () => handleClick(btn)));
+            }
+
+            function setupSearch() {
+                const searchInput = document.getElementById('searchInput');
+                const clearBtn = document.querySelector('.clear-search-btn');
+                let searchTimeout = null;
+
+                const handleSearch = () => {
+                    clearTimeout(searchTimeout);
+                    searchTimeout = setTimeout(() => {
+                        currentSearch = searchInput.value.trim();
+                        loadLogs();
+                    }, 300);
+
+                    const clearBtn = document.querySelector('.clear-search-btn');
+                    clearBtn.style.display = searchInput.value.trim() ? 'block' : 'none';
+                };
+
+                handleSearch();
+
+                clearBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    clearSearch();
+                });
+
+                searchInput.addEventListener('input', handleSearch);
+                searchInput.addEventListener('focus', handleSearch);
+                searchInput.addEventListener('click', (e) => e.stopPropagation());
+
+                clearBtn.style.pointerEvents = 'auto';
+            }
+
+            function refreshLogs() {
+                loadLogs();
+            }
+
+            function clearSearch() {
+                document.getElementById('searchInput').value = '';
+                currentSearch = '';
+                loadLogs();
+            }
+
+            const dialogManager = (function () {
+                const dialog = document.getElementById('dialogOverlay');
+                if (!dialog) return null;
+
+                const debounce = (fn, delay) => {
+                    let timer;
+                    return (...args) => {
+                        clearTimeout(timer);
+                        timer = setTimeout(() => fn(...args), delay);
+                    };
+                };
+
+                const handleConfirm = debounce(() => {
+                    fetch('/api/clear/log', { method: 'DELETE' })
+                        .then(response => {
+                            if (!response.ok) throw new Error('清空日志失败');
+                            loadLogs();
+                        })
+                        .catch(e => {
+                            console.error(e);
+                            alert('操作失败: ' + e.message);
+                            throw e;
+                        })
+                        .finally(() => {
+                            dialog.classList.remove('show');
+                            document.body.classList.remove('modal-open');
+                        });
+                }, 300);
+
+                dialog.addEventListener('click', (e) => {
+                    if (e.target === dialog || e.target.id === 'cancelClear') {
+                        dialog.classList.remove('show');
+                        document.body.classList.remove('modal-open');
+                    }
+                });
+
+                document.getElementById('confirmClear')?.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    handleConfirm();
+                });
+
+                return {
+                    open() {
+                        dialog.classList.add('show');
+                        document.body.classList.add('modal-open');
+                    }
+                };
+            })();
+
+            function clearLogs() {
+                dialogManager.open();
+            }
+
+            function showErrorDialog(message) {
+                const dialogHTML = `
+                    <div class="dialog-overlay">
+                        <div class="dialog-container dialog-type-error">
+                            <div class="dialog-content">
+                                <div class="dialog-title">错误</div>
+                                <p>${message}</p>
+                            </div>
+                            <div class="dialog-actions">
+                                <button class="btn" id="closeError">确定</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                document.body.insertAdjacentHTML('beforeend', dialogHTML);
+                document.getElementById('closeError').addEventListener('click', () => {
+                    document.querySelector('.dialog-overlay').remove();
+                });
+            }
+
+            document.addEventListener('keydown', function (e) {
+                if (e.ctrlKey || e.metaKey) {
+                    switch (e.key) {
+                        case 'r':
+                            e.preventDefault();
+                            refreshLogs();
+                            break;
+                        case 'f':
+                            e.preventDefault();
+                            document.getElementById('searchInput').focus();
+                            break;
+                    }
+                }
+            });
+
+        </script>
+
+        <script>
+            const logsScrollContainer = document.querySelector('.log-container');
+            let userScrollPosition = false;
+
+            logsScrollContainer.addEventListener('scroll', () => {
+                const { scrollHeight, clientHeight, scrollTop } = logsScrollContainer;
+                userScrollPosition = scrollTop < scrollHeight - clientHeight - 100;
+            });
+
+            const autoScrollToBottom = () => {
+                if (!userScrollPosition) {
+                    logsScrollContainer.scrollTo({
+                        top: logsScrollContainer.scrollHeight,
+                        behavior: 'smooth'
+                    });
+                }
+            };
+
+            const logsMutationObserver = new MutationObserver(autoScrollToBottom);
+            logsMutationObserver.observe(logsScrollContainer, {
+                childList: true,
+                subtree: true
+            });
+        </script>
+
+    </div>
+    <!-- 页脚 -->
+    <div class="footer">
+        <div class="footer-content">
+            <div class="friend-links">
+                <span class="friend-links-title">友情链接：</span>
+                <a href="https://ieasyclick.com" target="_blank" class="friend-link">EasyClick官网</a>
+                <a href="https://home.laoguicom.top" target="_blank" class="friend-link">老鬼编程学院</a>
+                <a href="http://laoleng.vip" target="_blank" class="friend-link">老冷编程学院</a>
+            </div>
+            <span class="copyright">© 2025 <a href="https://gitee.com/Mr_laogui/EasyClickupdateIecRust" target="_blank"
+                    class="friend-link">老鬼开源 EasyClick 热更新系统</a> - 版权所有</span>
+        </div>
+    </div>
+</body>
+
+</html>

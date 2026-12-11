@@ -1,0 +1,81 @@
+/* 页脚模块 */
+:root {
+  --footer-text-light: #666;
+  --footer-text-dark: #dddddd;
+  --footer-link-light: #4285F4;
+  --footer-link-dark: #8AB4F8;
+}
+
+.footer {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 15px 0;
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--footer-text-light);
+  background: transparent;
+  z-index: 100;
+}
+
+.footer-content {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: nowrap;
+}
+
+.friend-links {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.friend-links-title {
+  color: var(--footer-text-light);
+  white-space: nowrap;
+}
+
+.friend-links-title,
+.copyright {
+  color: var(--footer-text-light);
+}
+
+.dark .friend-links-title,
+.dark .copyright {
+  color: #eee; 
+}
+
+.friend-link {
+  color: var(--footer-link-light);
+}
+
+.dark .friend-link {
+  color: var(--footer-link-dark);
+}
+
+.friend-link {
+  color: var(--footer-link-light);
+  transition: color 0.2s;
+}
+
+.friend-link:hover {
+  color: var(--primary-color);
+  text-decoration: underline;
+}
+
+/* 暗色模式 */
+.dark .footer {
+  color: var(--footer-text-dark);
+  background: transparent;
+}
+
+.dark .friend-link {
+  color: var(--footer-link-dark);
+}
+
+.dark .friend-link:hover {
+  color: var(--primary-light);
+}

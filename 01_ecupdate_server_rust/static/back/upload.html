@@ -1,0 +1,1722 @@
+<!DOCTYPE html>
+<!--
+ * EasyClick 项目热更新系统 - 上传模块 [RUST重构版]
+ *
+ * @author 老鬼 <1156346325@qq.com>
+ * @version 2.0.0 [RUST重构版]
+ * @license MIT
+ * @copyright (c) 2025 EasyClick Team
+ * @description EasyClick项目热更新系统的文件上传界面
+ *  - 支持文件上传和MD5校验
+ *  - 提供版本冲突检测
+ *  - 实现响应式布局
+ *  - 支持夜间模式
+ * @repository https://gitee.com/Mr_laogui/EasyClickupdateIecRust
+ * @last-modified 2025-10-10
+ *
+ * 本项目遵循MIT开源协议，您可以自由使用、修改和分发本代码，但请保留上述版权信息。
+ -->
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    <meta name="Content-Type" content="text/html; charset=UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EasyClick 项目热更新系统</title>
+    <meta name="description" content="EasyClick 项目热更新管理系统">
+    <link rel="icon" href="/static/image/logo.png">
+    <!-- 预加载关键资源 -->
+    <link rel="preload" href="/static/js/crypto-js.min.js" as="script">
+    <link rel="preload" href="/static/image/bg.png" as="image">
+    <!-- 非关键CSS已合并到主样式 -->
+    <style>
+        /* 基础变量和过渡设置 */
+        :root {
+            --primary-color: #4CAF50;
+            --primary-dark: #2E7D32;
+            --primary-light: #A5D6A7;
+            --secondary-color: #4285F4;
+            --text-color: #333;
+            --text-light: #666;
+            --text-muted: #888;
+            --bg-color: #f9f9f9;
+            --bg-light: #f8f9fa;
+            --border-color: #ddd;
+            --border-focus: #4CAF50;
+            --error-color: #ff4444;
+            --success-color: #3c763d;
+            --success-bg: #dff0d8;
+            --error-bg: #f2dede;
+
+            --shadow-sm: 0 2px 4px rgba(0,0,0,0.1);
+            --shadow-md: 0 4px 8px rgba(0,0,0,0.12);
+            --radius-sm: 4px;
+            --radius-md: 12px;
+            --radius-lg: 16px;
+
+            --spacing-xs: 4px;
+            --spacing-sm: 8px;
+            --spacing-md: 12px;
+            --spacing-lg: 16px;
+            --spacing-xl: 24px;
+
+            --transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            --transition-short: 0.1s ease;
+            --transition-medium: 0.2s ease;
+        }
+
+        /* 移除所有过渡效果以提升性能 */
+        .container,
+        .submit-btn,
+        .config-example,
+        input,
+        textarea,
+        select,
+        .modal-content,
+        .toast,
+        .result {
+            will-change: auto;
+            transition: none;
+        }
+        :root.dark-mode {
+            --primary-color: #4CAF50;
+            --primary-dark: #2E7D32;
+            --primary-light: #A5D6A7;
+            --secondary-color: #4285F4;
+            --text-color: #f0f0f0;
+            --text-light: #e8e8e8;
+            --text-muted: #c0c0c0;
+            --bg-color: transparent;
+            --bg-light: rgba(10, 10, 10, 0.3);
+            --border-color: #333;
+            --border-focus: #4CAF50;
+            --error-color: #ff4444;
+            --success-color: #3c763d;
+            --success-bg: #1e3b1e;
+            --error-bg: #3b1e1e;
+        }
+
+        :root.dark-mode .container {
+            background: rgba(15, 15, 15, 0.25);
+            border-color: rgba(255, 255, 255, 0.12);
+            transition: none;
+        }
+
+        :root.dark-mode .config-example pre {
+            color: #f0f0f0;
+            background-color: transparent;
+        }
+
+        :root.dark-mode input:not([type="checkbox"]),
+        :root.dark-mode input[type="number"] {
+            background-color: rgba(255, 255, 255, 0.1);
+            color: #f0f0f0;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* 增强夜间模式焦点状态 */
+        :root.dark-mode input:not([type="checkbox"]):focus {
+            background-color: rgba(40, 40, 40, 0.1);
+            border-color: rgba(76, 175, 80, 0.5);
+            box-shadow: 0 0 0 2px rgba(76, 175, 80, 0.2);
+        }
+
+        :root.dark-mode .config-example {
+            background-color: var(--bg-light);
+            border: 1px solid var(--border-color);
+        }
+
+        :root.dark-mode .config-example label {
+            color: #f0f0f0;
+        }
+
+        /* 步进按钮夜间模式样式 */
+        :root.dark-mode input[type="number"]::-webkit-inner-spin-button,
+        :root.dark-mode input[type="number"]::-webkit-outer-spin-button {
+            filter: invert(1);
+            opacity: 0.8;
+        }
+
+        input:-webkit-autofill,
+        input:-webkit-autofill:hover,
+        input:-webkit-autofill:focus {
+            -webkit-text-fill-color: var(--text-color);
+            -webkit-box-shadow: 0 0 0px 1000px rgba(255, 255, 255, 0.15) inset; /* 保持透明背景 */
+            transition: background-color 5000s ease-in-out 0s;
+            caret-color: var(--text-color);
+        }
+
+        :root.dark-mode input:-webkit-autofill,
+        :root.dark-mode input:-webkit-autofill:hover,
+        :root.dark-mode input:-webkit-autofill:focus {
+            -webkit-text-fill-color: var(--text-color);
+            -webkit-box-shadow: 0 0 0px 1000px rgba(0, 0, 0, 0.15) inset; /* 保持透明背景 */
+            caret-color: var(--text-color);
+        }
+
+        input:not([type="checkbox"]) {
+            transition:
+                    border-color var(--transition-medium),
+                    box-shadow var(--transition-medium),
+                    background-color var(--transition-medium);
+        }
+
+        input:not([type="checkbox"]):focus {
+            border-color: var(--border-focus);
+            box-shadow: 0 0 0 2px rgba(76, 175, 80, 0.2);
+            outline: none;
+            background-color: var(--bg-light);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html, body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+            line-height: 1.6;
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            padding: var(--spacing-lg);
+            position: relative;
+        }
+
+        /* 仅夜间模式添加遮罩层 */
+        :root.dark-mode body::before {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.68);
+            z-index: -1;
+            opacity: 0;
+            transition: opacity 0.1s ease;
+        }
+
+        :root.dark-mode body::before {
+            opacity: 1;
+            transition: none;
+        }
+
+
+        /* 优化背景处理 - 合并为一个背景层 */
+        body {
+            background:
+                    url('/static/image/bg.png') center/cover no-repeat fixed,
+                    rgba(255, 255, 255, 0.05);
+            transition: background-color 0.1s ease;
+        }
+
+        :root.dark-mode body {
+            background-color: rgba(0, 0, 0, 0.25);
+        }
+
+        /* 优化容器过渡效果 */
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.12);
+            border-radius: 20px;
+            padding: var(--spacing-lg);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+            flex: 1;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            height: calc(100vh - 2 * var(--spacing-lg));
+            overflow: hidden;
+            position: relative;
+            transition: background-color 0.15s ease, border-color 0.15s ease;
+        }
+
+        .main-content {
+            flex: 1;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: var(--primary-color) transparent;
+            padding-right: 4px;
+        }
+
+        /* 滚动条样式 - 白天模式 */
+        .main-content::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .main-content::-webkit-scrollbar-track {
+            background: transparent;
+            border-radius: 3px;
+        }
+
+        .main-content::-webkit-scrollbar-thumb {
+            background-color: var(--primary-color);
+            border-radius: 3px;
+        }
+
+        /* 滚动条样式 - 夜间模式 */
+        :root.dark-mode .main-content::-webkit-scrollbar-thumb {
+            background-color: var(--primary-light);
+        }
+
+        :root.dark-mode .container {
+            background: rgba(15, 15, 15, 0.25);
+            border-color: rgba(255, 255, 255, 0.12);
+            transition: all 0.15s ease;
+        }
+
+        .main-content {
+            flex: 1;
+            min-height: 0;
+        }
+
+        /* 头部样式 */
+        .header {
+            display: flex;
+            align-items: center;
+            margin-bottom: var(--spacing-md);
+            padding-bottom: var(--spacing-md);
+            border-bottom: 1px solid var(--border-color);
+            position: relative;
+            gap: var(--spacing-md);
+        }
+
+        .header-buttons {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-sm);
+        }
+
+        .logo {
+            margin-right: var(--spacing-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .logo img {
+            width: 40px;
+            height: 40px;
+            transition: filter 0.3s ease;
+        }
+
+        :root.dark-mode .logo img {
+            filter: brightness(0) invert(1);
+        }
+
+        .title {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .title h1 {
+            margin: 0;
+            display: flex;
+            align-items: center;
+            font-size: 24px;
+            font-weight: 600;
+            position: relative; /* 为笔触下划线提供定位 */
+        }
+
+        .version-badge {
+            font-size: 12px;
+            background-color: var(--text-light);
+            color: white;
+            padding: 2px 6px;
+            border-radius: var(--radius-sm);
+            margin-left: var(--spacing-sm);
+            font-weight: normal;
+            opacity: 0.8;
+        }
+
+        /* 夜间模式版本号样式 */
+        :root.dark-mode .version-badge {
+            background-color: rgba(255, 255, 255, 0.15);
+            color: var(--primary-light);
+        }
+
+        .subtitle {
+            margin: 5px 0 0;
+            color: var(--text-light);
+            font-size: 14px;
+        }
+
+
+        /* 表单样式 */
+        .form-group {
+            margin-bottom: var(--spacing-lg);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        label {
+            font-weight: 600;
+            color: var(--text-color);
+            font-size: 15px;
+            width: 120px;
+            margin-right: var(--spacing-md);
+            flex-shrink: 0;
+        }
+
+        .required-field::after {
+            content: "*";
+            color: var(--error-color);
+            font-weight: bold;
+            margin-left: 3px;
+        }
+
+        .form-text {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 5px;
+            display: block;
+            padding-left: calc(120px + var(--spacing-md));
+            width: 100%;
+        }
+
+        /* 输入框样式 */
+        .input-wrapper {
+            position: relative;
+            margin-bottom: 8px;
+            flex: 1;
+            min-width: 0;
+        }
+
+        input:not([type="checkbox"]) {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            font-size: 15px;
+            transition: var(--transition);
+            background-color: rgba(255, 255, 255, 0.15);
+        }
+
+        input[type="file"] {
+            padding: 10px;
+        }
+
+        input:not([type="checkbox"]):hover {
+            border-color: #aaa;
+        }
+
+        input:not([type="checkbox"]):focus {
+            border-color: rgba(76, 175, 80, 0.8);
+            box-shadow: 0 0 0 2px rgba(76, 175, 80, 0.3);
+            outline: none;
+        }
+
+        :root.dark-mode input:not([type="checkbox"]):focus {
+            border-color: rgba(76, 175, 80, 0.7);
+            box-shadow: 0 0 0 2px rgba(76, 175, 80, 0.4);
+            outline: none;
+        }
+
+        /* 初始状态 */
+        .input-wrapper input:not([type="checkbox"]):not(.valid):not(.invalid) {
+            border-color: var(--border-color);
+        }
+
+        /* 输入框验证状态 */
+        input:not([type="checkbox"]).invalid {
+            border: 2px solid var(--error-color) !important;
+            outline: none !important;
+            box-shadow: 0 0 0 3px rgba(244, 67, 54, 0.3) !important;
+            animation: shake 0.3s;
+        }
+
+        :root.dark-mode input:not([type="checkbox"]).invalid {
+            box-shadow: 0 0 0 3px rgba(255, 82, 82, 0.4) !important;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-5px); }
+            40%, 80% { transform: translateX(5px); }
+        }
+
+        .clear-btn {
+            all: unset;
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            color: var(--text-muted);
+            opacity: 0.7;
+            transition: all 0.2s ease;
+            z-index: 2;
+        }
+
+        .clear-btn:hover {
+            opacity: 1;
+            color: var(--error-color);
+        }
+
+        .input-error {
+            color: var(--error-color);
+            font-size: 12px;
+            margin-top: 4px;
+            min-height: 18px;
+            display: none;
+            padding-left: calc(120px + var(--spacing-md));
+            width: 100%;
+        }
+
+        .input-error.show {
+            display: block;
+        }
+
+        .file-input-container {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-md);
+            flex: 1;
+            position: relative;
+        }
+
+        input[type="file"] {
+            position: absolute;
+            width: 0.1px;
+            height: 0.1px;
+            opacity: 0;
+            overflow: hidden;
+            z-index: -1;
+        }
+
+        .file-label {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 80px;
+            height: 32px;
+            padding: 0 10px;
+            background: transparent;
+            color: var(--secondary-color);
+            border: 2px solid var(--secondary-color);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            white-space: nowrap;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .file-label:hover {
+            background: rgba(66, 133, 244, 0.1);
+            transform: scale(1.1);
+        }
+
+        :root.dark-mode .file-label {
+            color: var(--primary-light);
+            border-color: var(--primary-light);
+        }
+
+        :root.dark-mode .file-label:hover {
+            background: rgba(165, 214, 167, 0.1);
+        }
+
+        .file-icon {
+            width: 24px;
+            height: 24px;
+            margin-right: 10px;
+            fill: currentColor;
+            transition: transform 0.3s ease;
+            flex-shrink: 0;
+        }
+
+        .file-label:hover .file-icon {
+            transform: translateY(-2px);
+        }
+
+        #fileName {
+            flex: 1;
+            color: var(--text-light);
+            font-weight: 500;
+            padding: 0 8px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-style: italic;
+            line-height: 40px;
+        }
+
+        #fileName::before {
+            content: "已选择: ";
+            color: var(--text-muted);
+        }
+
+        #fileName:empty::before {
+            content: "未选择文件";
+        }
+
+        .checkbox-group {
+            display: flex;
+            gap: var(--spacing-xl);
+            flex: 1;
+        }
+
+        .checkbox-group label {
+            display: flex;
+            align-items: center;
+            font-weight: normal;
+            cursor: pointer;
+            color: var(--text-color);
+        }
+
+        .checkbox-group input[type="checkbox"] {
+            margin-right: 8px;
+            width: 18px;
+            height: 18px;
+            flex-shrink: 0;
+            appearance: none;
+            -webkit-appearance: none;
+            background-color: var(--bg-light);
+            border: 1px solid var(--border-color);
+            border-radius: 3px;
+            position: relative;
+            cursor: pointer;
+        }
+
+        .checkbox-group input[type="checkbox"]:checked {
+            background-color: var(--primary-color);
+            border-color: var(--primary-dark);
+        }
+
+        .checkbox-group input[type="checkbox"]:checked::after {
+            content: "";
+            position: absolute;
+            left: 5px;
+            top: 1px;
+            width: 5px;
+            height: 10px;
+            border: solid white;
+            border-width: 0 2px 2px 0;
+            transform: rotate(45deg);
+        }
+
+        :root.dark-mode .checkbox-group input[type="checkbox"] {
+            border-color: var(--text-light);
+        }
+
+        .submit-btn {
+            all: unset;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: calc(100% - 2 * var(--spacing-lg));
+            max-width: 800px;
+            padding: 12px;
+            margin: var(--spacing-md) auto 0;
+            cursor: pointer;
+            border-radius: 12px;
+            font-weight: 500;
+            font-size: 16px;
+            color: var(--primary-color);
+            background: rgba(255, 255, 255, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            transition: all 0.2s ease;
+        }
+
+        .submit-btn:hover {
+            background: rgba(255, 255, 255, 0.9); /* 更亮的白色 */
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .submit-btn:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        :root.dark-mode .submit-btn {
+            color: var(--primary-light);
+            background: rgba(30, 30, 30, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            transition: all 0.15s ease;
+        }
+
+        button#darkModeToggle.dark-mode-toggle {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            cursor: pointer;
+            position: relative;
+            z-index: 1000;
+            background:
+                    linear-gradient(90deg,
+                    #f0f0f0 0%,
+                    #f0f0f0 50%,
+                    #000000 50%,
+                    #000000 100%);
+            transition: transform 0.2s ease;
+            border: 1px solid var(--border-color);
+        }
+
+        :root.dark-mode button#darkModeToggle.dark-mode-toggle {
+            background:
+                    linear-gradient(90deg,
+                    #000000 0%,
+                    #000000 50%,
+                    #ffffff 50%,
+                    #ffffff 100%);
+        }
+
+        button#darkModeToggle.dark-mode-toggle:hover {
+            transform: scale(1.1);
+        }
+
+        :root.dark-mode .submit-btn:hover {
+            background: rgba(40, 40, 40, 0.7);
+            box-shadow: 0 0 12px rgba(76, 175, 80, 0.15);
+        }
+
+        .submit-btn:active {
+            transform: translateY(0);
+        }
+
+        .btn {
+            all: unset;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all var(--transition-medium);
+            white-space: nowrap;
+        }
+
+        .log-btn {
+            padding: 8px 12px;
+            font-size: 14px;
+            color: var(--secondary-color);
+            background: transparent;
+            border: none;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all var(--transition-medium);
+        }
+
+        .log-btn:hover {
+            color: var(--secondary-color);
+            background: rgba(66, 133, 244, 0.1);
+            transform: translateY(-1px);
+        }
+
+        .log-btn:active {
+            transform: translateY(0);
+        }
+
+        .log-icon {
+            width: 20px;
+            height: 20px;
+            margin-right: 8px;
+            fill: currentColor;
+        }
+
+
+        @keyframes borderAnimation {
+            0% { background-position: 0% 50%; }
+            100% { background-position: 100% 50%; }
+        }
+
+        .submit-icon {
+            width: 20px;
+            height: 20px;
+            margin-right: 10px;
+            fill: currentColor;
+        }
+
+        /* header 底部细“墨线”分隔 */
+        .header::after {
+            content: "";
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: -1px;
+            height: 2px;
+            background:
+                    linear-gradient(to right,
+                    rgba(192,57,43,0.12),
+                    rgba(0,0,0,0.08) 20%,
+                    rgba(0,0,0,0.08) 80%,
+                    rgba(192,57,43,0.12));
+            pointer-events: none;
+        }
+
+        /* 结果提示样式 */
+        .result {
+            margin-top: var(--spacing-lg);
+            padding: var(--spacing-md);
+            border-radius: var(--radius-sm);
+            display: none;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-light);
+        }
+
+        .result.success {
+            background-color: rgba(76, 175, 80, 0.15);
+            border: 1px solid rgba(76, 175, 80, 0.3);
+            color: var(--text-color);
+            padding: 10px;
+        }
+
+        .result-header h3 {
+            margin: 0 0 4px 0;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-weight: 600;
+        }
+
+        .result-details {
+            margin-top: 12px;
+        }
+
+        .result-row {
+            display: flex;
+            margin-bottom: 4px;
+            align-items: center;
+        }
+
+        .result-label {
+            font-weight: 600;
+            font-size: 12px;
+            min-width: 80px;
+            margin-right: 12px;
+            color: var(--text-light);
+        }
+
+        .result-value {
+            flex: 1;
+            word-break: break-all;
+        }
+
+        .error-message {
+            color: var(--error-color);
+            font-weight: 600;
+        }
+
+        :root.dark-mode .result.success {
+            background-color: rgba(76, 175, 80, 0.25);
+            border-color: rgba(76, 175, 80, 0.5);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+
+        /* 全局链接样式 */
+        a {
+            color: var(--secondary-color);
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        a:hover {
+            color: var(--primary-color);
+            text-decoration: underline;
+        }
+
+        :root.dark-mode a {
+            color: var(--secondary-color);
+        }
+
+        :root.dark-mode a:hover {
+            color: var(--primary-light);
+        }
+
+
+        /* 错误提示样式 */
+        .result.error {
+            color: var(--error-color);
+            background-color: var(--error-bg);
+            border-color: rgba(244, 67, 54, 0.3);
+        }
+
+        :root.dark-mode .result {
+            background-color: rgba(20, 20, 20, 0.3);
+            border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        /* 配置示例样式 */
+        .config-example {
+            margin-top: var(--spacing-lg);
+            padding: var(--spacing-md);
+            border-radius: var(--radius-md);
+            background-color: var(--bg-light);
+            border: 1px solid var(--border-color);
+        }
+
+        .config-example label {
+            font-weight: 600;
+            margin-bottom: var(--spacing-sm);
+        }
+
+        .config-example pre {
+            padding: 10px;
+            border-radius: var(--radius-sm);
+            font-family: monospace;
+            font-size: 13px;
+            line-height: 1.4;
+            margin-top: var(--spacing-xs);
+        }
+
+
+
+        /* MD5输入框不可选中样式 */
+        #md5 {
+            user-select: none;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+        }
+
+        /* 页脚样式 */
+
+
+        .friend-links {
+            display: flex;
+            justify-content: center;
+            gap: var(--spacing-sm);
+            margin-bottom: var(--spacing-xs);
+        }
+
+        .friend-link {
+            color: var(--text-light);
+        }
+
+        .friend-link:hover {
+            color: var(--text-color);
+        }
+
+        /* Toast通知 */
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 12px 24px;
+            border-radius: 24px;
+            z-index: 1000;
+            opacity: 0;
+            background-color: rgba(255, 255, 255, 0.9);
+            color: #333;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        }
+
+        :root.dark-mode .toast {
+            background-color: rgba(0, 0, 0, 0.8);
+            color: white;
+        }
+
+        .toast.show {
+            opacity: 1;
+        }
+
+        @keyframes toastFade {
+            0%, 100% { opacity: 0; }
+            50% { opacity: 1; }
+        }
+
+        /* 弹窗组件 */
+        .modal {
+            position: fixed;
+            inset: 0;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1001;
+            background-color: rgba(0,0,0,0.7); /* 加深遮罩层 */
+        }
+
+        .modal-content {
+            width: 90%;
+            max-width: 400px;
+            padding: var(--spacing-xl);
+            background-color: white;
+            border-radius: var(--radius-md);
+            border: 2px solid rgba(255,255,255,0.1);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+        }
+
+        :root.dark-mode .modal-content {
+            background-color: #1a1a1a;
+            color: #f0f0f0;
+            border-color: rgba(255,255,255,0.15);
+        }
+
+        .modal-content h3 {
+            margin-top: 0;
+            margin-bottom: var(--spacing-md);
+            color: var(--text-color);
+        }
+
+        .confirm-buttons {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: var(--spacing-lg);
+            gap: var(--spacing-sm);
+        }
+
+        .confirm-buttons button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            font-size: 14px;
+            letter-spacing: 0.5px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        }
+
+        #confirmYes {
+            background: linear-gradient(135deg, var(--primary-color), #4a90e2);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        #confirmYes:hover {
+            background: linear-gradient(135deg, var(--primary-dark), #3a7bc8);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(74, 144, 226, 0.3);
+        }
+
+        #confirmNo {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a52);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        #confirmNo:hover {
+            background: linear-gradient(135deg, #ff5252, #e53935);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(255, 107, 107, 0.3);
+        }
+
+        /* 夜间模式按钮样式优化 */
+        #confirmYes.dark-mode,
+        #confirmNo.dark-mode {
+            transition: background-color 0.15s ease;
+        }
+
+        /* 响应式调整 */
+        @media (max-width: 600px) {
+            body {
+                padding: var(--spacing-sm);
+            }
+
+            .container {
+                padding: var(--spacing-lg);
+            }
+
+            .header {
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .logo {
+                margin-right: 0;
+                margin-bottom: var(--spacing-sm);
+            }
+
+            .title h1 {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            .version-badge {
+                margin-left: 0;
+                margin-top: var(--spacing-xs);
+            }
+
+            .checkbox-group {
+                flex-direction: column;
+                gap: var(--spacing-sm);
+            }
+
+            .friend-links {
+                flex-direction: row;
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+
+            .friend-links-title {
+                margin-right: 0;
+                margin-bottom: var(--spacing-xs);
+                width: 100%;
+                text-align: center;
+            }
+        }
+    </style>
+
+    <!-- 主CDN源 -->
+    <script src="/static/js/crypto-js.min.js"></script>
+    <!-- 备用CDN源 -->
+    <script src="https://cdn.jsdelivr.net/npm/crypto-js@4.1.1/crypto-js.min.js"></script>
+    <!-- 本地备用 -->
+    <script>
+    if(typeof CryptoJS === 'undefined') {
+        document.write('<script src="/static/js/crypto-js.min.js"><\/script>');
+    }
+    </script>
+</head>
+<body>
+    
+<div class="container">
+    <div class="main-content">
+        <div class="header">
+            <div class="logo">
+                <img src="/static/image/logo.png" alt="EasyClick Logo" style="width:40px;height:40px">
+            </div>
+            <div class="title">
+                <h1>EasyClick 项目热更新系统</h1>
+                <p class="subtitle">
+                    便捷管理您的项目热更新文件
+                    <span class="version-badge">v1.0</span>
+                </p>
+            </div>
+            <div class="header-buttons">
+                <button type="button" class="log-btn" onclick="viewLogs()">
+                    <svg class="log-icon" viewBox="0 0 24 24" style="margin-right:4px">
+                        <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"/>
+                    </svg>
+                    查看日志
+                </button>
+                <button type="button" class="log-btn" onclick="viewVersionManager()">
+                    <svg class="log-icon" viewBox="0 0 24 24" style="margin-right:4px">
+                        <path d="M12 2C6.48 2 2 6.48 2 12c0 4.42 2.87 8.17 6.84 9.5.5.09.68-.22.68-.48 0-.24-.01-.87-.01-1.71-2.78.6-3.37-1.34-3.37-1.34-.46-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.89 1.52 2.34 1.08 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02.8-.22 1.65-.33 2.5-.33.85 0 1.7.11 2.5.33 1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85 0 1.34-.01 2.42-.01 2.75 0 .27.18.58.69.48C19.14 20.17 22 16.42 22 12c0-5.52-4.48-10-10-10z"/>
+                    </svg>
+                    版本管理
+                </button>
+                <button type="button" id="darkModeToggle" class="dark-mode-toggle" aria-label="切换夜间模式" title="切换夜间模式"></button>
+            </div>
+        </div>
+
+        <form id="uploadForm" enctype="multipart/form-data">
+            <div class="form-group">
+                <label class="required-field">选择热更新文件</label>
+                <div class="file-input-container">
+                    <input type="file" id="iecFile" name="iecFile" accept=".iec" required>
+                    <label for="iecFile" class="file-label" title="点击选择上传文件">
+                        <svg class="file-icon" viewBox="0 0 24 24" width="24" height="24">
+                            <path d="M9 16h6v-6h4l-7-7-7 7h4v6zm-4 2h14v2H5v-2z"/>
+                        </svg>
+                        <span aria-hidden="true" style="display:none;">上传文件</span>
+                    </label>
+                    <span id="fileName"></span>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="projectName" class="required-field">项目名称</label>
+                <div class="input-wrapper">
+                    <input type="text" id="projectName" name="projectName"
+                           placeholder="例如: my_project"
+                           pattern="^[a-zA-Z][a-zA-Z0-9_\-]{2,}$"
+                           title="项目名称必须满足：
+1. 以字母开头
+2. 至少3个字符
+3. 仅允许字母(a-z/A-Z)、数字(0-9)、连字符(-)和下划线(_)
+4. 不允许纯数字、中文或特殊字符"
+                           required
+                           oninvalid="this.setCustomValidity('请输入有效的项目名称')"
+                           oninput="this.setCustomValidity('')">
+                    <button type="button" class="clear-btn" onclick="clearInput('projectName')">×</button>
+                </div>
+                <div id="projectNameError" class="input-error"></div>
+                <small class="form-text">
+                    必须以字母开头，示例: my_project, app-1, demo_123 (不允许空格和特殊字符)
+                </small>
+            </div>
+
+            <div class="form-group">
+                <label for="md5" class="required-field">MD5 值</label>
+                <div class="input-wrapper">
+                    <input type="text" id="md5" name="md5"
+                           placeholder="请选择文件后自动计算MD5"
+                           readonly
+                           title="MD5值将在选择文件后自动计算"
+                           style="cursor: default; background-color: rgba(255,255,255,0.1);"
+                           onfocus="this.blur()">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="version" class="required-field">版本号</label>
+                <div class="input-wrapper">
+                    <input type="text" id="version" name="version"
+                           placeholder="1.1.0"
+                           pattern="\d+(\.\d+)*"
+                           title="版本号格式：数字和点号，如1.2.3"
+                           required
+                           oninvalid="this.setCustomValidity('请输入有效的版本号')"
+                           oninput="this.setCustomValidity('')">
+                    <button type="button" class="clear-btn" onclick="clearInput('version')">×</button>
+                </div>
+                <div id="versionError" class="input-error"></div>
+            </div>
+
+            <div class="form-group">
+                <label for="msg">更新消息 (可选)</label>
+                <div class="input-wrapper">
+                    <input type="text" id="msg" name="msg" placeholder="优化部分问题">
+                    <button type="button" class="clear-btn" onclick="clearInput('msg')">×</button>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="timeout" class="required-field">下载超时(秒)</label>
+                <div class="input-wrapper">
+                    <input type="number" id="timeout" name="timeout" value="300" required min="1">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>更新选项</label>
+                <div class="checkbox-group">
+                    <label class="checkbox-label" style="display: inline-flex; align-items: center; white-space: nowrap; margin-right: 20px;">
+                        <input type="checkbox" id="dialog" name="dialog" checked style="flex-shrink: 0; margin-right: 8px;">
+                        <span class="checkbox-text">脚本显示更新对话框</span>
+                    </label>
+                    <label class="checkbox-label" style="display: inline-flex; align-items: center; white-space: nowrap;">
+                        <input type="checkbox" id="force" name="force" style="flex-shrink: 0; margin-right: 8px;">
+                        <span class="checkbox-text">强制更新</span>
+                    </label>
+                </div>
+            </div>
+
+            <button type="submit" class="submit-btn">
+                <svg class="submit-icon" viewBox="0 0 24 24">
+                    <path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/>
+                </svg>
+                立即更新
+            </button>
+
+            <!-- 更新配置提示 -->
+            <div class="config-example">
+                <label>EC本地更新配置:(项目的update.json文件示例)</label>
+                <pre>{
+  "update_url": "http://<span id="currentHost">域名或IP:端口</span>/api/check/update?project=<span id="configProjectName">项目名</span>",
+  "version": "1.0.0"
+}</pre>
+            </div>
+        </form>
+
+        <div id="result" class="result"></div>
+
+    </div>
+</div>
+<!-- 页脚 -->
+<div class="footer">
+    <div class="friend-links">
+        <span class="friend-links-title">友情链接：</span>
+        <a href="https://ieasyclick.com" target="_blank" class="friend-link">EasyClick官网</a>
+        <a href="https://home.laoguicom.top" target="_blank" class="friend-link">老鬼编程学院</a>
+        <a href="http://laoleng.vip" target="_blank" class="friend-link">老冷编程学院</a>
+    </div>
+    <p>© 2025 <a href="https://gitee.com/Mr_laogui/EasyClickupdateIecRust" target="_blank" class="friend-link">老鬼开源 EasyClick 热更新系统</a> - 版权所有</p>
+</div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<!-- 自定义确认对话框 -->
+<div id="customConfirm" class="modal">
+    <div class="modal-content">
+        <h3 id="confirmTitle">EasyClick 更新确认</h3>
+        <p id="confirmMessage"></p>
+        <div class="confirm-buttons">
+            <button id="confirmYes">确定</button>
+            <button id="confirmNo">取消</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 全局清除输入内容函数
+    window.clearInput = function(id) {
+        const input = document.getElementById(id);
+        input.value = '';
+
+        const errorElement = document.getElementById(id + 'Error');
+        if (errorElement) {
+            errorElement.textContent = '';
+            errorElement.style.display = 'none';
+        }
+
+        input.classList.remove('valid', 'invalid');
+        input.focus();
+        window.showToast('已清除内容', 1500);
+    }
+
+    // MD5计算函数
+    function calculateMD5(file) {
+        return new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const buffer = e.target.result;
+                const hash = CryptoJS.MD5(CryptoJS.lib.WordArray.create(buffer));
+                resolve(hash.toString());
+            };
+            reader.readAsArrayBuffer(file);
+        });
+    }
+
+    const domElements = {
+        currentHost: document.getElementById('currentHost'),
+        projectName: document.getElementById('projectName'),
+        configProjectName: document.getElementById('configProjectName'),
+        version: document.getElementById('version'),
+        uploadForm: document.getElementById('uploadForm'),
+        iecFile: document.getElementById('iecFile'),
+        md5: document.getElementById('md5'),
+        fileName: document.getElementById('fileName'),
+        projectNameError: document.getElementById('projectNameError'),
+        versionError: document.getElementById('versionError'),
+        result: document.getElementById('result')
+    };
+
+    const handleInputFocus = function() {
+        if (this.value) {
+            setTimeout(() => {
+                this.setSelectionRange(this.value.length, this.value.length);
+            }, 10);
+        }
+    };
+
+    const handleInputClick = function(e) {
+        if (this.value) {
+            e.stopPropagation();
+            this.focus();
+            setTimeout(() => {
+                this.setSelectionRange(this.value.length, this.value.length);
+            }, 10);
+        }
+    };
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const currentHost = window.location.host;
+        domElements.currentHost.textContent = currentHost;
+
+        domElements.projectName.addEventListener('input', function(e) {
+            const projectName = e.target.value.trim();
+            domElements.configProjectName.textContent = projectName || '项目名';
+            validateProjectName(this);
+        });
+
+        document.body.addEventListener('click', function(e) {
+            if (e.target.classList.contains('clear-btn')) {
+                const inputId = e.target.closest('.input-wrapper').querySelector('input').id;
+                clearInput(inputId);
+            }
+        });
+
+        domElements.version.addEventListener('input', function() {
+            validateVersion(this);
+        });
+
+        document.querySelectorAll('input:not([type="checkbox"]):not([type="file"])').forEach(input => {
+            input.addEventListener('focus', handleInputFocus);
+            input.addEventListener('click', handleInputClick);
+        });
+
+        // 文件选择处理
+        const fileInput = document.getElementById('iecFile');
+        const md5Input = document.getElementById('md5');
+        const fileNameDisplay = document.getElementById('fileName');
+
+        fileInput.addEventListener('change', async function() {
+            const file = this.files[0];
+            fileNameDisplay.textContent = file ? `已选择: ${file.name}` : '未选择文件';
+
+            if (file) {
+                if (!file.name.toLowerCase().endsWith('.iec')) {
+                    showToast('请选择.iec格式的文件', 3000);
+                    this.value = '';
+                    return;
+                }
+
+                showToast('正在计算MD5...', 1500);
+                try {
+                    md5Input.value = await calculateMD5(file);
+                    showToast('MD5计算完成', 1500);
+                } catch (error) {
+                    console.error('MD5计算错误:', error);
+                    md5Input.value = '';
+                }
+            }
+        });
+
+        // 文件选择按钮点击处理
+        document.querySelector('.file-label').addEventListener('click', function() {
+            fileInput.value = '';
+            fileNameDisplay.textContent = '未选择文件';
+            md5Input.value = '';
+        }, {passive: true});
+
+        const uploadForm = document.getElementById('uploadForm');
+        if (!uploadForm) return;
+
+        uploadForm.addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const submitBtn = e.submitter;
+            const originalHTML = submitBtn.innerHTML;
+            submitBtn.innerHTML = '<span class="spinner"></span><span>上传中...</span>';
+            submitBtn.disabled = true;
+
+            try {
+                const file = document.getElementById('iecFile').files[0];
+                const projectName = document.getElementById('projectName').value.trim();
+                const md5Value = document.getElementById('md5').value.trim();
+
+                if (!file || !projectName || !md5Value) {
+                    throw new Error('请填写所有必填字段');
+                }
+
+                if (!file.name.toLowerCase().endsWith('.iec')) {
+                    throw new Error('请选择.iec格式的文件');
+                }
+
+                const currentMD5 = await calculateMD5(file);
+                if (currentMD5 !== md5Value) {
+                    throw new Error('文件MD5校验失败');
+                }
+
+                const formData = new FormData(this);
+                formData.set('dialog', document.getElementById('dialog').checked ? 'on' : '');
+                formData.set('force', document.getElementById('force').checked ? 'on' : '');
+
+                const response = await fetch('/api/upload/file', {
+                    method: 'POST', 
+                    body: formData
+                });
+                const data = await response.json();
+
+                if (response.status === 409 && data.status === 'confirmation_required') {
+                    const confirmed = await showVersionConfirm(data);
+                    if (!confirmed) {
+                        showResult('已取消更新', false);
+                        setTimeout(() => location.reload(), 1500);
+                        return;
+                    }
+
+                    formData.set('confirmReplace', 'true');
+                    const confirmResponse = await fetch('/api/upload/file', {
+                        method: 'POST',
+                        body: formData
+                    });
+                    const confirmData = await confirmResponse.json();
+
+                    if (confirmResponse.ok) {
+                        // 传递完整的响应数据
+                        showResult(confirmData.message, true, document.getElementById('projectName').value.trim(), confirmData);
+                        resetForm();
+                    } else {
+                        throw new Error(confirmData.error || '上传失败');
+                    }
+                } else if (response.ok) {
+                    // 传递完整的响应数据
+                    showResult(data.message, true, document.getElementById('projectName').value.trim(), data);
+                    resetForm();
+                } else {
+                    throw new Error(data.error || '上传失败');
+                }
+            } catch (error) {
+                showResult('上传错误: ' + error.message, false);
+            } finally {
+                submitBtn.innerHTML = originalHTML;
+                submitBtn.disabled = false;
+            }
+        });
+
+        // 版本确认对话框
+        async function showVersionConfirm(data) {
+            return new Promise((resolve) => {
+                const modal = document.getElementById('customConfirm');
+
+                 // 判断变更类型
+                const isDowngrade = data.isDowngrade;
+                const changeType = isDowngrade ? '降级' : '升级';
+                const icon = isDowngrade ? '⚠️' : '🔄';
+                const versionChange = isDowngrade ? 'Downgrade' : 'Upgrade';
+                
+                document.getElementById('confirmTitle').textContent = `${icon} 版本${changeType}确认`;
+                document.getElementById('confirmMessage').innerHTML = `
+                    <div class="version-confirm-project">项目：${data.projectName}</div>
+                    <div class="version-compare">
+                        <div class="version-current">
+                            <span>当前版本：</span>
+                            <strong>v${data.existingVersion}</strong>
+                        </div>
+                        <div class="version-arrow">${isDowngrade ? '↓' : '↑'}</div>
+                        <div class="version-new">
+                            <span>新版本：</span>
+                            <strong>v${data.newVersion}</strong>
+                        </div>
+                    </div>
+                    ${data.versionWarning ? `<div class="version-warning">${data.versionWarning}</div>` : ''}
+                `;
+                const modalContent = modal.querySelector('.modal-content');
+                const isDarkMode = document.documentElement.classList.contains('dark-mode');
+                if (isDarkMode) {
+                    modalContent.classList.add('dark-mode');
+                } else {
+                    modalContent.classList.remove('dark-mode');
+                }
+
+                modal.style.display = 'flex';
+
+                const handleConfirm = (result) => {
+                    modal.onclick = null;
+                    newConfirmYes.onclick = null;
+                    newConfirmNo.onclick = null;
+
+                    modal.style.display = 'none';
+                    resolve(result);
+                };
+
+                const confirmYes = document.getElementById('confirmYes');
+                const confirmNo = document.getElementById('confirmNo');
+
+                confirmYes.replaceWith(confirmYes.cloneNode(true));
+                confirmNo.replaceWith(confirmNo.cloneNode(true));
+
+                const newConfirmYes = document.getElementById('confirmYes');
+                const newConfirmNo = document.getElementById('confirmNo');
+
+                newConfirmYes.onclick = () => handleConfirm(true);
+                newConfirmNo.onclick = () => handleConfirm(false);
+
+                modal.onclick = (e) => {
+                    if (e.target === modal) {
+                        handleConfirm(false);
+                    }
+                };
+            });
+        }
+
+        // 重置表单
+        function resetForm() {
+            document.getElementById('uploadForm').reset();
+            document.getElementById('fileName').textContent = '未选择文件';
+        }
+
+        // 验证项目名称
+        function validateProjectName(input) {
+            const value = input.value.trim();
+            let isValid = false;
+            let errorMessage = '';
+            const errorElement = document.getElementById(input.id + 'Error');
+
+            if (!value) {
+                window.updateInputState(input, errorElement, true, '');
+                return;
+            }
+
+            if (!/^[a-zA-Z]/.test(value)) {
+                errorMessage = '项目名称必须以字母开头';
+            } else if (/[\s\u4e00-\u9fa5~!@#$%^&*()+={}\[\]|\\:;"\'<>,.?/]/.test(value)) {
+                errorMessage = '项目名称不允许包含空格、中文或特殊字符';
+            } else if (value.length < 3) {
+                errorMessage = '项目名称至少需要3个字符';
+            } else {
+                try {
+                    isValid = /^[a-zA-Z][a-zA-Z0-9_\-]{2,}$/.test(value);
+                    if (!isValid) {
+                        errorMessage = '仅允许字母、数字、-和_';
+                    }
+                } catch (e) {
+                    errorMessage = '无效的项目名称格式';
+                    isValid = false;
+                }
+            }
+
+            window.updateInputState(input, errorElement, isValid, errorMessage);
+        }
+
+
+
+        // 验证版本号
+        function validateVersion(input) {
+            const value = input.value.trim();
+            const errorElement = document.getElementById(input.id + 'Error');
+
+            if (!value) {
+                if (errorElement) {
+                    errorElement.style.display = 'none';
+                }
+                input.classList.remove('valid', 'invalid');
+                return;
+            }
+
+            const isValid = /^\d+(\.\d+)*$/.test(value);
+            window.updateInputState(input, errorElement, isValid,
+                isValid ? '' : '版本号只允许数字和点号(如1.2.3)');
+        }
+
+
+
+        // 全局输入状态更新函数
+        window.updateInputState = function(input, errorElement, isValid, message = '') {
+            errorElement.textContent = message || '';
+            errorElement.style.display = isValid || !message ? 'none' : 'block';
+
+            input.classList.remove('valid', 'invalid');
+
+            if (!isValid) {
+                input.classList.add('invalid');
+                void input.offsetWidth;
+            } else {
+                input.classList.add('valid');
+            }
+        }
+
+        // 显示结果 - 直接显示后端返回的消息
+        function showResult(message, isSuccess, projectName, data = {}) {
+            const resultDiv = document.getElementById('result');
+            
+            if (isSuccess) {
+                // 直接使用后端返回的消息格式
+                let html = `
+                    <div class="result-header">
+                        <h3>${data.message || '上传成功'}</h3>
+                    </div>
+                    <div class="result-details">
+                        <div class="result-row" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                            <div>
+                                <span class="result-label">项目名称:</span>
+                                <span class="result-value">${projectName}</span>
+                                <span style="margin: 0 8px;">|</span>
+                                <span class="result-label">版本号:</span>
+                                <span class="result-value">${data.version || ''}</span>
+                            </div>
+                            <a href="${data.download_url || `/download/${projectName}.iec`}" 
+                               target="_blank"
+                               style="padding: 6px 12px; 
+                                      background: var(--primary-color); 
+                                      color: white; 
+                                      border-radius: 4px;
+                                      text-decoration: none;
+                                      font-size: 14px;">
+                                下载文件
+                            </a>
+                        </div>
+                        <div class="result-row">
+                            <span class="result-label">MD5校验:</span>
+                            <span class="result-value">${data.md5 || ''}</span>
+                        </div>
+                    </div>`;
+                resultDiv.innerHTML = html;
+            } else {
+                resultDiv.innerHTML = `<div class="error-message">${message}</div>`;
+            }
+
+            // 强制重新计算样式
+            resultDiv.style.display = 'none';
+            void resultDiv.offsetWidth;
+            resultDiv.className = 'result ' + (isSuccess ? 'success' : 'error');
+            resultDiv.style.display = 'block';
+            resultDiv.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+
+
+    });
+
+    // 仅保留必要的全局函数
+    window.showToast = function(message, duration = 2000) {
+        const toast = document.getElementById('toast');
+        toast.textContent = message;
+        toast.style.animation = 'none';
+        void toast.offsetWidth;
+        toast.style.animation = `toastFade ${duration/1000}s ease`;
+        setTimeout(() => toast.style.animation = 'none', duration);
+    };
+
+
+    document.head.insertAdjacentHTML('beforeend', `
+        <style>
+            @keyframes spin {
+                0% { transform: rotate(0deg); }
+                100% { transform: rotate(360deg); }
+            }
+            .spinner {
+                display: inline-block;
+                width: 16px;
+                height: 16px;
+                border: 2px solid rgba(0,0,0,0.1);
+                border-radius: 50%;
+                border-top-color: var(--primary-color);
+                animation: spin 0.8s linear infinite;
+                margin-right: 8px;
+                vertical-align: middle;
+            }
+            :root.dark-mode .spinner {
+                border-top-color: var(--primary-light);
+            }
+        </style>
+    `);
+
+    // 优化夜间模式切换
+    (() => {
+        const toggle = document.getElementById('darkModeToggle');
+        const isDark = localStorage.getItem('darkMode') === 'true';
+
+        document.documentElement.classList.toggle('dark-mode', isDark);
+
+        toggle.addEventListener('click', () => {
+            const newMode = !document.documentElement.classList.contains('dark-mode');
+            document.documentElement.classList.toggle('dark-mode', newMode);
+            localStorage.setItem('darkMode', newMode);
+        }, { passive: true });
+
+        toggle.innerHTML = '';
+        toggle.title = '切换昼夜模式';
+    })();
+
+
+    function viewLogs() {
+        if (window.logWindow && !window.logWindow.closed) {
+            window.logWindow.focus();
+        } else {
+            window.logWindow = window.open('logs.html', 'EasyClickLogs');
+        }
+    }
+
+    function viewVersionManager() {
+        if (window.versionWindow && !window.versionWindow.closed) {
+            window.versionWindow.focus();
+        } else {
+            window.versionWindow = window.open('version-manager.html', 'EasyClickVersionManager');
+        }
+    }
+
+
+</script>
+
+</body>
+</html>

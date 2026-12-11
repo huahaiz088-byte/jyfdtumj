@@ -1,0 +1,17 @@
+{
+  "server": {
+    "port": 3000,
+    "uploadTimeoutMs": 120000,
+    "maxFileSize": 52428800
+  },
+  "paths": {
+    "logFile": "./logs/server.log",
+    "projectsDir": "./projects",
+    "uploadPage": "./upload.html",
+    "logPage": "./logs.html"
+  },
+  "logging": {
+    "maxFiles": 3,
+    "maxSize": 1048576
+  }
+}

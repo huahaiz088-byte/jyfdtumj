@@ -1,0 +1,543 @@
+/* 全局滚动条样式 */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: rgba(100, 180, 255, 0.5);
+    border-radius: 4px;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+    background: rgba(60, 60, 60, 0.6);
+}
+
+.dark ::-webkit-scrollbar-track {
+    background: rgba(20, 20, 20, 0.2);
+}
+
+/* version-manager页面专用CSS */
+/* 确保基础样式加载 */
+@import '../core/container.css';
+@import '../core/theme-toggle.css';
+
+/* 禁用全局滚动 */
+body {
+    overflow: hidden;
+}
+
+/* 主容器样式 */
+.version-manager-container {
+    max-width: 1200px;
+    min-height: 600px;
+    height: 85vh;
+    padding: 24px;
+    margin: 40px auto;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    box-shadow:
+        0 0 0 1px rgba(255, 255, 255, 0.05),
+        0 4px 30px rgba(0, 0, 0, 0.1);
+    backdrop-filter: blur(2px);
+    border-radius: 12px;
+    position: relative;
+    z-index: 200;
+}
+
+/* 卡片容器基础样式 - 合并后的统一卡片样式 */
+.version-manager-card,
+.version-table-card {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(224, 224, 224, 0.01);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    border-radius: 8px;
+    padding: 14px;
+    margin-bottom: 14px;
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 14px;
+    align-items: center;
+}
+
+.version-table-card {
+    flex-direction: column;
+    min-width: 800px;
+    padding: 0;
+}
+
+/* 夜间模式容器样式 */
+.dark .version-manager-container {
+    background: rgba(60, 60, 65, 0.5);
+    border: 1px solid rgba(140, 140, 160, 0.4);
+    box-shadow:
+        0 0 0 1px rgba(100, 100, 120, 0.2),
+        0 0 8px rgba(100, 100, 120, 0.15),
+        0 2px 4px rgba(0, 0, 0, 0.15),
+        inset 0 1px 1px rgba(255, 255, 255, 0.05);
+}
+
+.dark .version-manager-card,
+.dark .version-table-card {
+    background: rgba(65, 65, 70, 0.5);
+    border-color: rgba(85, 85, 95, 0.5);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+.dark #versions-table thead {
+    background: var(--table-header-bg-dark);
+}
+
+/* 已合并到统一的夜间模式表格悬停样式 */
+
+.dark .status-text,
+.dark #project-uptime,
+.dark #version-count {
+    color: var(--text-color-dark);
+}
+
+
+/* 卡片内容容器样式 */
+.version-manager-card.content-card {
+    /* 内容卡片基础样式 */
+    background: var(--content-bg, rgba(255, 255, 255, 0.15));
+    border: 1px solid var(--content-border-color, rgba(255, 255, 255, 0.2));
+    box-shadow: var(--content-shadow,
+            0 1px 3px rgba(0, 0, 0, 0.1),
+            0 2px 8px rgba(0, 0, 0, 0.05));
+    border-radius: var(--content-radius, 8px);
+    /* 布局样式 */
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 14px;
+    align-items: center;
+    padding: var(--spacing-md, 14px);
+    margin-bottom: var(--spacing-md, 14px);
+    backdrop-filter: blur(4px);
+}
+
+
+/* 夜间模式适配 */
+.dark .version-manager-card.content-card {
+    background: var(--content-bg-dark, rgba(65, 65, 70, 0.25));
+    border-color: var(--content-border-dark, rgba(255, 255, 255, 0.1));
+    box-shadow: var(--content-shadow-dark,
+            0 1px 3px rgba(0, 0, 0, 0.2),
+            0 2px 8px rgba(0, 0, 0, 0.1));
+    backdrop-filter: blur(4px);
+}
+
+/* 工具栏主容器 */
+.toolbar.card-container {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+    background: rgba(255, 255, 255, 0.03);
+    backdrop-filter: blur(4px);
+    padding: 10px;
+    border-radius: 8px;
+}
+
+/* 项目选择区域 */
+.toolbar-project {
+    flex: 0 0 220px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.toolbar-project label {
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.toolbar-project select {
+    width: 100%;
+}
+
+/* 搜索区域 - 继承基础样式 */
+.toolbar-search-container {
+    flex: 1;
+    min-width: 0;
+    max-width: 600px;
+    display: flex;
+    align-items: center;
+    position: relative;
+}
+
+.input-wrapper {
+    width: 100%;
+    position: relative;
+}
+
+.form-input {
+    background: transparent;
+    border: 1px solid rgba(100, 180, 255, 0.3);
+    border-radius: 4px;
+    padding-right: 0px;
+    /* 为清除按钮留出空间 */
+}
+
+.clear-search-btn {
+    position: absolute;
+    right: 1px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: transparent;
+    border: none;
+    outline: none;
+    cursor: pointer;
+    color: #999;
+    padding: 0 8px;
+    height: 100%;
+    border-radius: 0 4px 4px 0;
+    box-shadow: none;
+}
+
+.clear-search-btn:hover {
+    color: #666;
+    background: rgba(0, 0, 0, 0.05);
+}
+
+.dark .form-input {
+    border-color: rgba(160, 120, 240, 0.3);
+}
+
+.dark .clear-search-btn {
+    color: #aaa;
+}
+
+.dark .clear-search-btn:hover {
+    color: #ddd;
+    background: rgba(255, 255, 255, 0.05);
+}
+
+/* 按钮组 - 固定宽度容纳四个按钮 */
+.toolbar-actions {
+    display: flex;
+    gap: 8px;
+    flex-shrink: 0;
+    min-width: 260px;
+    justify-content: flex-end;
+    margin-left: 16px;
+    padding: 8px;
+    border-radius: 6px;
+}
+
+/* 表格卡片容器 */
+.version-table-card.content-card {
+    background: var(--content-bg, #ffffff06);
+    border: 1px solid var(--content-border-color, #c4c3c350);
+    box-shadow: var(--content-shadow, 0 1px 3px rgba(0, 0, 0, 0.1));
+    border-radius: var(--content-radius, 8px);
+    padding: 0;
+    margin-bottom: var(--spacing-md, 14px);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+}
+
+/* 表格内容区域 */
+.version-table-content {
+    overflow: auto;
+    flex: 1;
+    min-height: 300px;
+    max-height: calc(100vh - 430px);
+    background: transparent;
+}
+
+/* 基础表格样式 */
+#versions-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+
+#versions-table thead {
+    position: sticky;
+    top: 0;
+    background: var(--table-header-bg, rgba(245, 245, 245, 0.56));
+    z-index: 10;
+    backdrop-filter: blur(4px);
+}
+
+#versions-table th,
+#versions-table td {
+    padding: 12px 16px;
+    text-align: left;
+    border-bottom: 1px solid var(--border-color, #a8a7a7);
+}
+
+#versions-table th {
+    font-weight: 500;
+}
+
+/* 表格行悬停效果 */
+#versions-table tbody tr:hover {
+    background-color: rgba(173, 216, 230, 0.3);
+}
+
+.dark #versions-table tbody tr:hover {
+    background-color: rgba(81, 0, 243, 0.06);
+}
+
+/* 列宽设置 */
+#versions-table th:first-child,
+#versions-table td:first-child {
+    /* 版本号 */
+    width: 120px;
+    min-width: 120px;
+    white-space: nowrap;
+}
+
+#versions-table th:nth-child(2),
+#versions-table td:nth-child(2) {
+    /* 上传时间 */
+    width: 160px;
+    min-width: 160px;
+    white-space: nowrap;
+    text-align: center;
+}
+
+#versions-table th:nth-child(4),
+#versions-table td:nth-child(4) {
+    /* 操作 */
+    width: 180px;
+    min-width: 180px;
+    white-space: nowrap;
+    text-align: center;
+}
+
+#versions-table td:nth-child(4) {
+    display: flex;
+    justify-content: center;
+    gap: 4px;
+}
+
+#versions-table td:nth-child(4) .btn-action,
+#versions-table td:nth-child(4) .btn-small {
+    padding: 3px 6px;
+    font-size: 11px;
+    min-width: 50px;
+}
+
+#versions-table th:nth-child(3),
+#versions-table td:nth-child(3) {
+    /* 变更说明 */
+    width: auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    position: relative;
+}
+
+/* 夜间模式适配 */
+.dark #versions-table thead {
+    background: var(--table-header-bg-dark, rgba(51, 51, 51, 0.7));
+}
+
+.dark #versions-table th,
+.dark #versions-table td {
+    border-bottom-color: var(--border-color-dark, #444);
+}
+
+/* 状态文本样式 */
+.status-text {
+    color: var(--text-color, #333);
+}
+
+.dark .status-text {
+    color: var(--text-color-dark, #eee);
+}
+
+/* 开关样式 */
+.switch {
+    position: relative;
+    display: inline-block;
+    width: 50px;
+    height: 24px;
+}
+
+.switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: #ccc;
+    transition: .4s;
+    border-radius: 24px;
+}
+
+.slider:before {
+    position: absolute;
+    content: "";
+    height: 16px;
+    width: 16px;
+    left: 4px;
+    bottom: 4px;
+    background-color: white;
+    transition: .4s;
+    border-radius: 50%;
+}
+
+input:checked+.slider {
+    background-color: var(--primary-color);
+}
+
+input:checked+.slider:before {
+    transform: translateX(26px);
+}
+
+/* 夜间模式适配 */
+.dark .slider {
+    background-color: #555;
+}
+
+.dark input:checked+.slider {
+    background-color: var(--primary-dark);
+}
+
+.flex-end {
+    display: flex;
+    justify-content: flex-end;
+    margin-left: auto;
+}
+
+.flex-center {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.gap-sm {
+    gap: 4px;
+}
+
+.gap-md {
+    gap: 12px;
+}
+
+.gap-lg {
+    gap: 16px;
+}
+
+/* 搜索按钮专用样式 */
+.toolbar-search-container button,
+#search-name-btn,
+#search-version-btn,
+#search-log-btn {
+    background-color: rgba(100, 180, 255, 0.1);
+    border: 1px solid rgba(100, 180, 255, 0.3);
+    border-radius: 4px;
+    transition: background-color 0.2s;
+}
+
+.toolbar-search-container button:hover,
+#search-name-btn:hover,
+#search-version-btn:hover,
+#search-log-btn:hover {
+    background-color: rgba(100, 180, 255, 0.2);
+}
+
+/* 统一夜间模式按钮样式 */
+.dark .toolbar-search-container button,
+.dark #search-name-btn,
+.dark #search-version-btn,
+.dark #search-log-btn,
+.dark .btn-action,
+.dark .btn-small,
+.dark .btn-fixed-width {
+    background-color: rgba(160, 120, 240, 0.06);
+    border-color: rgba(160, 120, 240, 0.2);
+}
+
+.dark .toolbar-search-container button:hover,
+.dark #search-name-btn:hover,
+.dark #search-version-btn:hover,
+.dark #search-log-btn:hover,
+.dark .btn-action:hover,
+.dark .btn-small:hover,
+.dark .btn-fixed-width:hover {
+    background-color: rgba(160, 120, 240, 0.12);
+}
+
+/* 删除按钮样式 */
+.btn-delete {
+    color: #ff4d4f !important;
+}
+
+.dark .btn-delete {
+    color: #ff4d4f !important;
+}
+
+/* 操作按钮通用样式 */
+.btn-action,
+.btn-small,
+.btn-fixed-width {
+    background-color: rgba(100, 180, 255, 0.1);
+    border: 1px solid rgba(100, 180, 255, 0.3);
+    border-radius: 4px;
+    transition: background-color 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+}
+
+.btn-action:hover,
+.btn-small:hover,
+.btn-fixed-width:hover {
+    background-color: rgba(100, 180, 255, 0.2);
+}
+
+/* 调整按钮图标大小 */
+.btn-action i,
+.btn-small i,
+.btn-fixed-width i {
+    font-size: 0.9em;
+    line-height: 1;
+    vertical-align: middle;
+}
+
+/* 如果图标仍然过大，则移除图标 */
+.btn-no-icon i {
+    display: none;
+}
+
+.btn-action {
+    padding: 6px 12px;
+    font-size: 13px;
+}
+
+.btn-small {
+    padding: 3px 6px;
+    font-size: 11px;
+}
+
+.btn-fixed-width {
+    width: 50px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+
+.btn-fixed-width {
+    width: 50px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}

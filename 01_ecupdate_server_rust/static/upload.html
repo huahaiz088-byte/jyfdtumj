@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<!--
+ * EasyClick 项目热更新系统 - 上传模块 [RUST重构版]
+ *
+ * @author 老鬼 <1156346325@qq.com>
+ * @version 2.0.0 [RUST重构版]
+ * @license MIT
+ * @copyright (c) 2025 EasyClick Team
+ * @description EasyClick项目热更新系统的文件上传界面
+ *  - 支持文件上传和MD5校验
+ *  - 提供版本冲突检测
+ *  - 实现响应式布局
+ *  - 支持夜间模式
+ * @repository https://gitee.com/Mr_laogui/EasyClickupdateIecRust
+ * @last-modified 2025-10-10
+ *
+ * 本项目遵循MIT开源协议，您可以自由使用、修改和分发本代码，但请保留上述版权信息。
+-->
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    <meta name="Content-Type" content="text/html; charset=UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EasyClick 项目热更新系统</title>
+    <meta name="description" content="EasyClick 项目热更新管理系统">
+    <link rel="icon" href="/static/image/logo.png">
+    <!-- 预加载关键JS资源 -->
+    <link rel="preload" href="/static/js/crypto-js.min.js" as="script" crossorigin="anonymous">
+    <link rel="stylesheet" href="/static/css/base/variables.css">
+    <link rel="stylesheet" href="/static/css/core/container.css">
+    <link rel="stylesheet" href="/static/css/core/header.css">
+    <link rel="stylesheet" href="/static/css/core/theme-toggle.css">
+    <link rel="stylesheet" href="/static/css/core/mask.css">
+    <link rel="stylesheet" href="/static/css/core/icons.css">
+    <link rel="stylesheet" href="/static/css/core/tooltip.css">
+    <link rel="stylesheet" href="/static/css/core/ui-components.css">
+    <link rel="stylesheet" href="/static/css/core/footer.css">
+    <link rel="stylesheet" href="/static/css/core/dialog.css">
+    <base href="/">
+
+    <link rel="stylesheet" href="/static/css/pages/upload.css">
+    <!-- 主CDN源 -->
+    <script src="/static/js/crypto-js.min.js" crossorigin="anonymous"></script>
+    <!-- 备用CDN源 -->
+    <script>
+        if (typeof CryptoJS === 'undefined') {
+            document.write('<script src="https://cdn.jsdelivr.net/npm/crypto-js@4.1.1/crypto-js.min.js"><\/script>');
+        }
+    </script>
+</head>
+
+<body>
+
+    <div class="background-container"></div>
+
+    <div class="overlay-mask mask-layer"></div>
+
+    <div class="upload-page-container glass-container">
+        <header class="header-container">
+            <div class="header-logo">
+                <img src="/static/image/logo.png" alt="EasyClick Logo"
+                    style="max-height:40px; max-width:120px; object-fit:contain;">
+            </div>
+            <div class="header-content">
+                <h1 class="header-title">EasyClick 项目热更新系统</h1>
+                <div class="header-subtitle-container">
+                    <p class="header-subtitle">
+                        便捷管理您的项目热更新文件
+                        <span class="version-badge">v2.0.0</span>
+                    </p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <button type="button" class="header-action-btn" onclick="viewLogs()" title="查看日志">
+                    <div class="icon icon-logs"></div>
+                </button>
+                <button type="button" class="header-action-btn" onclick="viewVersionManager()" title="版本管理">
+                    <div class="icon icon-manage"></div>
+                </button>
+                <button type="button" id="darkModeToggle" class="header-action-btn theme-toggle" aria-label="切换夜间模式"
+                    title="切换夜间模式"></button>
+            </div>
+        </header>
+        <div class="main-content card content-card">
+
+            <form id="uploadForm" enctype="multipart/form-data">
+                <div class="form-group">
+                    <label for="iecFile" class="required-field">选择热更新文件</label>
+                    <div class="file-input-container">
+                        <input type="file" id="iecFile" name="iecFile" accept=".iec" required style="display:none">
+                        <button type="button" class="file-select-btn"
+                            onclick="document.getElementById('iecFile').click()">
+                            <svg class="file-icon" viewBox="0 0 24 24" width="18" height="18">
+                                <path d="M9 16h6v-6h4l-7-7-7 7h4v6zm-4 2h14v2H5v-2z" />
+                            </svg>
+                            选择文件
+                        </button>
+                        <span id="fileName">未选择文件</span>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="projectName" class="required-field">项目名称</label>
+                    <div class="input-wrapper">
+                        <input type="text" id="projectName" name="projectName" class="form-input"
+                            placeholder="例如: my_project" pattern="^[a-zA-Z][a-zA-Z0-9_\-]{2,}$" title="项目名称必须满足：
+1. 以字母开头
+2. 至少3个字符
+3. 仅允许字母(a-z/A-Z)、数字(0-9)、连字符(-)和下划线(_)
+4. 不允许纯数字、中文或特殊字符" required oninvalid="this.setCustomValidity('请输入有效的项目名称')" oninput="this.setCustomValidity('')">
+                        <button type="button" class="clear-button" onclick="clearInput('projectName')">×</button>
+                    </div>
+                    <div id="projectNameError" class="input-error"></div>
+                    <small class="form-text">
+                        必须以字母开头，示例: my_project, app-1, demo_123 (不允许空格和特殊字符)
+                    </small>
+                </div>
+
+                <div class="form-group">
+                    <label for="md5" class="required-field">MD5 值</label>
+                    <div class="input-wrapper">
+                        <input type="text" id="md5" name="md5" class="form-input" placeholder="请选择文件后自动计算MD5" readonly
+                            title="MD5值将在选择文件后自动计算" style="cursor: default; background-color: rgba(255,255,255,0.1);"
+                            onfocus="this.blur()">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="version" class="required-field">版本号</label>
+                    <div class="input-wrapper">
+                        <input type="text" id="version" name="version" class="form-input" placeholder="1 或 1.0.0"
+                            pattern="^\d+(\.\d+\.\d+)?$" title="版本号可以是整数(如1)或三段式(如1.0.0)" required
+                            oninvalid="this.setCustomValidity('请输入有效的版本号')" oninput="this.setCustomValidity('')">
+                        <button type="button" class="clear-button" onclick="clearInput('version')">×</button>
+                    </div>
+                    <div id="versionError" class="input-error"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="projectType" class="required-field">项目类型</label>
+                    <div class="input-wrapper">
+                        <select id="projectType" name="projectType" class="form-input" required>
+                            <option value="android">Android</option>
+                            <option value="ios">iOS</option>
+                        </select>
+                    </div>
+                    <small class="form-text">
+                        系统会自动识别版本号格式（整数或三段式）
+                    </small>
+                </div>
+
+                <div class="form-group">
+                    <label for="msg">更新消息 (可选)</label>
+                    <div class="input-wrapper">
+                        <input type="text" id="msg" name="msg" class="form-input" placeholder="优化部分问题">
+                        <button type="button" class="clear-button" onclick="clearInput('msg')">×</button>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="timeout" class="required-field">下载超时(秒)</label>
+                    <div class="input-wrapper">
+                        <input type="number" id="timeout" name="timeout" class="form-input" value="300" required
+                            min="1">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>更新选项</label>
+                    <div class="checkbox-group">
+                        <label class="checkbox-label"
+                            style="display: inline-flex; align-items: center; white-space: nowrap;">
+                            <input type="checkbox" id="dialog" name="dialog" checked
+                                style="flex-shrink: 0; margin-right: 8px;">
+                            <span class="checkbox-text">脚本显示更新对话框</span>
+                        </label>
+                        <label class="checkbox-label"
+                            style="display: inline-flex; align-items: center; white-space: nowrap;">
+                            <input type="checkbox" id="force" name="force" style="flex-shrink: 0; margin-right: 8px;">
+                            <span class="checkbox-text">强制更新</span>
+                        </label>
+                    </div>
+                </div>
+
+                <button type="submit" class="submit-btn">
+                    <svg class="submit-icon" viewBox="0 0 24 24">
+                        <path
+                            d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z" />
+                    </svg>
+                    立即更新
+                </button>
+
+
+            </form>
+        </div>
+        <div class="card config-card">
+            <div class="config-example">
+                <h5 class="config-title">EC本地更新配置 - <span class="config-subtitle">update.json文件示例(更新请选择后端的端口):</span>
+                </h5>
+                <pre class="code-block">{
+    "update_url": "http://<span id="currentHost">域名或IP:端口</span>/api/check/update?project=<span id="configProjectName">项目名</span>",
+    "version": "1.0.0"
+}</pre>
+            </div>
+            <div id="result" class="result-card"></div>
+        </div>
+    </div>
+
+    <!-- 页脚 -->
+    <div class="footer">
+        <div class="footer-content">
+            <div class="friend-links">
+                <span class="friend-links-title">友情链接：</span>
+                <a href="https://ieasyclick.com" target="_blank" class="friend-link">EasyClick官网</a>
+                <a href="https://home.laoguicom.top" target="_blank" class="friend-link">老鬼编程学院</a>
+                <a href="http://laoleng.vip" target="_blank" class="friend-link">老冷编程学院</a>
+            </div>
+            <span class="copyright">© 2025 <a href="https://gitee.com/Mr_laogui/EasyClickupdateIecRust" target="_blank"
+                    class="friend-link">老鬼开源 EasyClick 热更新系统</a> - 版权所有</span>
+        </div>
+    </div>
+    <div id="toast" class="toast"></div>
+
+    <div id="dialogOverlay" class="modal">
+        <div class="modal-content dialog-type-warning">
+            <h3 class="dialog-title">⚠️ EasyClick 更新确认</h3>
+            <p id="confirmMessage" class="dialog-message"></p>
+            <div class="confirm-buttons">
+                <button class="btn" id="confirmYes">确定</button>
+                <button class="btn" id="confirmNo">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        window.clearInput = function (id) {
+            const input = document.getElementById(id);
+            input.value = '';
+
+            const errorElement = document.getElementById(id + 'Error');
+            if (errorElement) {
+                errorElement.textContent = '';
+                errorElement.style.display = 'none';
+            }
+
+            input.classList.remove('valid', 'invalid');
+            input.focus();
+            window.showToast('已清除内容', 1500);
+        }
+
+        function calculateMD5(file) {
+            return new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    const buffer = e.target.result;
+                    const hash = CryptoJS.MD5(CryptoJS.lib.WordArray.create(buffer));
+                    resolve(hash.toString());
+                };
+                reader.readAsArrayBuffer(file);
+            });
+        }
+
+        const domElements = {
+            currentHost: document.getElementById('currentHost'),
+            projectName: document.getElementById('projectName'),
+            configProjectName: document.getElementById('configProjectName'),
+            version: document.getElementById('version'),
+            uploadForm: document.getElementById('uploadForm'),
+            iecFile: document.getElementById('iecFile'),
+            md5: document.getElementById('md5'),
+            fileName: document.getElementById('fileName'),
+            projectNameError: document.getElementById('projectNameError'),
+            versionError: document.getElementById('versionError'),
+            result: document.getElementById('result')
+        };
+
+        const handleInputFocus = function () {
+            if (this.value) {
+                setTimeout(() => {
+                    this.setSelectionRange(this.value.length, this.value.length);
+                }, 10);
+            }
+        };
+        document.addEventListener('DOMContentLoaded', function () {
+            const currentHost = window.location.host;
+            domElements.currentHost.textContent = currentHost;
+
+            domElements.projectName.addEventListener('input', function (e) {
+                const projectName = e.target.value.trim();
+                domElements.configProjectName.textContent = projectName || '项目名';
+                validateProjectName(this);
+            });
+
+            document.body.addEventListener('click', function (e) {
+                if (e.target.classList.contains('clear-button')) {
+                    const inputId = e.target.closest('.input-wrapper').querySelector('input').id;
+                    clearInput(inputId);
+                }
+            });
+
+            domElements.version.addEventListener('input', function () {
+                validateVersion(this);
+            });
+
+            document.querySelectorAll('input:not([type="checkbox"]):not([type="file"])').forEach(input => {
+                input.addEventListener('focus', handleInputFocus);
+            });
+
+            const fileInput = document.getElementById('iecFile');
+            const md5Input = document.getElementById('md5');
+            const fileNameDisplay = document.getElementById('fileName');
+
+            fileInput.addEventListener('change', async function () {
+                const file = this.files[0];
+                fileNameDisplay.textContent = file ? `已选择: ${file.name}` : '未选择文件';
+                if (!file) {
+                    md5Input.value = '';
+                    return;
+                }
+
+                if (!file.name.toLowerCase().endsWith('.iec')) {
+                    showToast('请选择.iec格式的文件', 3000);
+                    this.value = '';
+                    md5Input.value = '';
+                    return;
+                }
+
+                showToast('正在计算MD5...', 1500);
+                try {
+                    md5Input.value = await calculateMD5(file);
+                    showToast('MD5计算完成', 1500);
+                } catch (error) {
+                    console.error('MD5计算错误:', error);
+                    md5Input.value = '';
+                }
+            });
+
+            const uploadForm = document.getElementById('uploadForm');
+            if (!uploadForm) return;
+
+            uploadForm.addEventListener('submit', async function (e) {
+                e.preventDefault();
+
+                const submitBtn = e.submitter;
+                const originalHTML = submitBtn.innerHTML;
+                submitBtn.innerHTML = '<span class="spinner"></span><span>上传中...</span>';
+                submitBtn.disabled = true;
+
+                try {
+                    const file = document.getElementById('iecFile').files[0];
+                    const projectName = document.getElementById('projectName').value.trim();
+                    const md5Value = document.getElementById('md5').value.trim();
+
+                    if (!file || !projectName || !md5Value) {
+                        throw new Error('请填写所有必填字段');
+                    }
+
+                    if (!file.name.toLowerCase().endsWith('.iec')) {
+                        throw new Error('请选择.iec格式的文件');
+                    }
+
+                    const currentMD5 = await calculateMD5(file);
+                    if (currentMD5 !== md5Value) {
+                        throw new Error('文件MD5校验失败');
+                    }
+
+                    const formData = new FormData(this);
+                    formData.set('dialog', document.getElementById('dialog').checked ? 'on' : '');
+                    formData.set('force', document.getElementById('force').checked ? 'on' : '');
+
+                    const response = await fetch('/api/upload/file', {
+                        method: 'POST',
+                        body: formData
+                    });
+                    const data = await response.json();
+
+                    if (response.status === 409) {
+                        if (data.status === 'confirmation_required') {
+                            const confirmed = await showVersionConfirm(data);
+                            if (!confirmed) {
+                                showResult('已取消更新', false);
+                                setTimeout(() => location.reload(), 1500);
+                                return;
+                            }
+
+                            formData.set('confirmReplace', 'true');
+                            const confirmResponse = await fetch('/api/upload/file', {
+                                method: 'POST',
+                                body: formData
+                            });
+                            const confirmData = await confirmResponse.json();
+
+                            if (confirmResponse.ok) {
+                                showResult(confirmData.message, true, document.getElementById('projectName').value.trim(), confirmData);
+                                resetForm();
+                            } else {
+                                throw new Error(confirmData.message || confirmData.error || '上传失败');
+                            }
+                        } else if (data.status === 'too_many_versions') {
+                            const confirmed = await showVersionConfirm({
+                                projectName: document.getElementById('projectName').value.trim(),
+                                versionWarning: `⚠️ 版本数量已达上限 (当前: ${data.current}个, 最大: ${data.max}个)`,
+                                solution: `请清理旧版本以继续上传 (保留最近5-10个版本即可)`
+                            });
+                            if (confirmed) {
+                                viewVersionManager();
+                            }
+                        } else {
+                            throw new Error(data.message || data.error || '上传失败');
+                        }
+                    } else if (response.ok) {
+                        showResult(data.message, true, document.getElementById('projectName').value.trim(), data);
+                        resetForm();
+                    } else {
+                        if ((response.status === 500 || response.status === 409) && data.status === 'too_many_versions') {
+
+                            const confirmed = await showVersionConfirm({
+                                projectName: document.getElementById('projectName').value.trim(),
+                                existingVersion: data.current,
+                                newVersion: data.max,
+                                versionWarning: `版本数量已达上限(${data.max}个)`,
+                                isDowngrade: false,
+                                solution: data.solution
+                            });
+                            if (confirmed) {
+                                viewVersionManager();
+                            }
+                        } else {
+                            throw new Error(data.message || data.error || `上传失败 (HTTP ${response.status})`);
+                        }
+                    }
+                } catch (error) {
+                    showResult('上传错误: ' + error.message, false);
+                } finally {
+                    submitBtn.innerHTML = originalHTML;
+                    submitBtn.disabled = false;
+                }
+            });
+
+            const dialogManager = (function () {
+                const dialog = document.getElementById('dialogOverlay');
+                if (!dialog) return null;
+
+                const debounce = (fn, delay) => {
+                    let timer;
+                    return (...args) => {
+                        clearTimeout(timer);
+                        timer = setTimeout(() => fn(...args), delay);
+                    };
+                };
+
+                dialog.addEventListener('click', (e) => {
+                    if (e.target === dialog || e.target.id === 'confirmNo') {
+                        dialog.classList.remove('show');
+                        document.body.classList.remove('modal-open');
+                    }
+                });
+
+                return {
+                    show(data) {
+                        return new Promise((resolve) => {
+                            const title = document.querySelector('.dialog-title');
+                            const message = document.getElementById('confirmMessage');
+
+                            if (data.status === 'too_many_versions') {
+                                title.textContent = `⚠️ 版本数量已达上限`;
+                                message.innerHTML = `
+                                    <div class="version-confirm-project">项目：${data.projectName}</div>
+                                    <div class="version-warning">
+                                        当前版本数量: ${data.current} (最大限制: ${data.max})
+                                    </div>
+                                    <div class="solution-text">${data.solution || '请清理旧版本以继续上传'}</div>
+                                `;
+                            } else {
+                                const isDowngrade = data.isDowngrade;
+                                const changeType = isDowngrade ? '降级' : '升级';
+                                const icon = isDowngrade ? '⚠️' : '🔄';
+
+                                title.textContent = `${icon} 版本${changeType}确认`;
+                                message.innerHTML = `
+                                    <div class="version-confirm-project">项目：${data.projectName}</div>
+                                    <div class="version-warning">
+                                        ${data.versionWarning || `从 ${data.existingVersion} 到 ${data.newVersion}`}
+                                    </div>`;
+                            }
+
+                            dialog.classList.add('show');
+                            document.body.classList.add('modal-open');
+
+                            const confirmYes = document.getElementById('confirmYes');
+                            const confirmNo = document.getElementById('confirmNo');
+
+                            const handleConfirm = debounce((result) => {
+                                dialog.classList.remove('show');
+                                document.body.classList.remove('modal-open');
+                                resolve(result);
+                            }, 300);
+
+                            confirmYes.onclick = () => handleConfirm(true);
+                            confirmNo.onclick = () => handleConfirm(false);
+                        });
+                    }
+                };
+            })();
+
+            async function showVersionConfirm(data) {
+                if (dialogManager) {
+                    return dialogManager.show(data);
+                }
+                return confirm(data.message || '确认操作吗？');
+            }
+
+            function resetForm() {
+                document.getElementById('uploadForm').reset();
+                document.getElementById('fileName').textContent = '未选择文件';
+            }
+
+            function validateProjectName(input) {
+                const value = input.value.trim();
+                let isValid = false;
+                let errorMessage = '';
+                const errorElement = document.getElementById(input.id + 'Error');
+
+                if (!value) {
+                    window.updateInputState(input, errorElement, true, '');
+                    return;
+                }
+
+                if (!/^[a-zA-Z]/.test(value)) {
+                    errorMessage = '项目名称必须以字母开头';
+                } else if (/[\s\u4e00-\u9fa5~!@#$%^&*()+={}\[\]|\\:;"\'<>,.?/]/.test(value)) {
+                    errorMessage = '项目名称不允许包含空格、中文或特殊字符';
+                } else if (value.length < 3) {
+                    errorMessage = '项目名称至少需要3个字符';
+                } else {
+                    try {
+                        isValid = /^[a-zA-Z][a-zA-Z0-9_\-]{2,}$/.test(value);
+                        if (!isValid) {
+                            errorMessage = '仅允许字母、数字、-和_';
+                        }
+                    } catch (e) {
+                        errorMessage = '无效的项目名称格式';
+                        isValid = false;
+                    }
+                }
+
+                window.updateInputState(input, errorElement, isValid, errorMessage);
+            }
+
+            function validateVersion(input) {
+                const value = input.value.trim();
+                const errorElement = document.getElementById(input.id + 'Error');
+
+                if (!value) {
+                    if (errorElement) {
+                        errorElement.style.display = 'none';
+                    }
+                    input.classList.remove('valid', 'invalid');
+                    return;
+                }
+
+                let isValid = /^\d+$/.test(value) || /^\d+\.\d+\.\d+$/.test(value);
+                let errorMsg = '';
+
+                if (!isValid) {
+                    if (/^\d+\.\d+$/.test(value)) {
+                        errorMsg = '版本号必须是整数(如1)或三段式(如1.0.0)，不能仅为两段';
+                    } else {
+                        errorMsg = '版本号必须是整数(如1)或三段式(如1.0.0)';
+                    }
+                }
+
+                window.updateInputState(input, errorElement, isValid, errorMsg);
+            }
+
+            window.updateInputState = function (input, errorElement, isValid, message = '') {
+                errorElement.textContent = message || '';
+                errorElement.style.display = isValid || !message ? 'none' : 'block';
+
+                input.classList.remove('valid', 'invalid');
+
+                if (!isValid) {
+                    input.classList.add('invalid');
+                    void input.offsetWidth;
+                } else {
+                    input.classList.add('valid');
+                    setTimeout(() => {
+                        input.classList.remove('valid');
+                    }, 2000);
+                }
+            }
+
+            function showResult(message, isSuccess, projectName, data = {}) {
+                const resultDiv = document.getElementById('result');
+
+                if (isSuccess) {
+                    let html = `<div class="result-card">
+                        <div class="result-header">
+                            <h3>${data.message || '上传成功'}</h3>
+                        </div>
+                        <div class="result-details">
+                            <div class="result-row">
+                                <div class="result-info">
+                                    <span class="result-label">项目名称:</span>
+                                    <span class="result-value">${projectName}</span>
+                                    <span class="result-separator">|</span>
+                                    <span class="result-label">版本号:</span>
+                                    <span class="result-value">${data.version || ''}</span>
+                                </div>
+                                <a href="${data.download_url || `/download/${projectName}.iec`}" 
+                                   target="_blank"
+                                   class="download-btn">
+                                    下载文件
+                                </a>
+                            </div>
+                            <div class="result-row">
+                                <span class="result-label">MD5校验:</span>
+                                <span class="result-value">${data.md5 || ''}</span>
+                            </div>
+                        </div>
+                    </div>`;
+                    resultDiv.innerHTML = html;
+                } else {
+                    resultDiv.innerHTML = `<div class="error-message">${message}</div>`;
+                }
+
+                // 强制重新计算样式
+                resultDiv.style.display = 'none';
+                void resultDiv.offsetWidth;
+                resultDiv.className = 'result ' + (isSuccess ? 'success' : 'error');
+                resultDiv.style.backgroundColor = 'transparent';
+                resultDiv.style.display = 'block';
+                resultDiv.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+        });
+
+        window.showToast = function (message, duration = 2000) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = 'toast';
+            toast.style.display = 'block';
+
+            void toast.offsetWidth;
+
+            toast.classList.add('show');
+
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => toast.style.display = 'none', 300);
+            }, duration);
+        };
+
+
+        document.head.insertAdjacentHTML('beforeend', `
+        <style>
+            @keyframes spin {
+                0% { transform: rotate(0deg); }
+                100% { transform: rotate(360deg); }
+            }
+            .spinner {
+                display: inline-block;
+                width: 16px;
+                height: 16px;
+                border: 2px solid rgba(0,0,0,0.1);
+                border-radius: 50%;
+                border-top-color: var(--primary-color);
+                animation: spin 0.8s linear infinite;
+                margin-right: 8px;
+                vertical-align: middle;
+            }
+            :root.dark-mode .spinner {
+                border-top-color: var(--primary-light);
+            }
+        </style>`);
+
+        (() => {
+            const toggle = document.getElementById('darkModeToggle');
+            const isDark = localStorage.getItem('darkMode') === 'true';
+
+            document.documentElement.classList.toggle('dark', isDark);
+            toggle.classList.toggle('dark-mode', isDark);
+
+            toggle.addEventListener('click', () => {
+                const isNowDark = !document.documentElement.classList.contains('dark');
+                document.documentElement.classList.toggle('dark', isNowDark);
+                toggle.classList.toggle('dark-mode', isNowDark);
+                localStorage.setItem('darkMode', isNowDark);
+            }, { passive: true });
+
+            toggle.title = '切换昼夜模式';
+        })();
+
+        function viewLogs() {
+            if (window.logWindow && !window.logWindow.closed) {
+                window.logWindow.focus();
+            } else {
+                window.logWindow = window.open('/static/logs.html', 'EasyClickLogs');
+            }
+        }
+
+        function viewVersionManager() {
+            if (window.versionWindow && !window.versionWindow.closed) {
+                window.versionWindow.focus();
+            } else {
+                window.versionWindow = window.open('/static/version-manager.html', 'EasyClickVersionManager');
+            }
+        }
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,433 @@
+/* logs页面专用CSS - 重构版 */
+@import '../core/container.css';
+@import '../core/ui-components.css';
+
+/* 基础容器样式继承 */
+body {
+  overflow: hidden;
+}
+
+/* 
+.logs-container {
+  background: inherit;
+  border: inherit;
+  color: inherit;
+} */
+
+/* 控制区域 - 继承基础卡片样式 */
+.control-container.card.content-card {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 8px;
+  margin-top: 14px;
+  margin-bottom: 14px;
+  background: inherit;
+  border-radius: inherit;
+  justify-content: center;
+  align-items: center;
+}
+
+/* 独立日志级别按钮组 - 不依赖继承 */
+.filter-buttons {
+  display: flex;
+  gap: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid rgba(100, 180, 255, 0.5);
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  outline: none;
+  box-shadow: none;
+}
+
+.dark .filter-buttons {
+  border-color: rgba(100, 180, 255, 0.3);
+}
+
+/* 独立按钮样式 */
+.filter-buttons .btn-log-level {
+  min-width: 0;
+  border-radius: 0;
+  margin: 0;
+  border-right: 1px solid rgba(100, 180, 255, 0.5);
+  flex: 1;
+  padding: 6px 8px;
+  position: relative;
+  z-index: 1;
+  transition: background-color 0.2s ease;
+  background: var(--button-bg);
+  color: var(--text-primary);
+  font-weight: 500;
+  font-size: 14px;
+  cursor: pointer;
+  border-top: none;
+  border-bottom: none;
+}
+
+/* 悬停状态 */
+.filter-buttons .btn-log-level:hover {
+  background: rgba(100, 180, 255, 0.1);
+}
+
+.dark .filter-buttons .btn-log-level:hover {
+  background: rgba(100, 180, 255, 0.05);
+}
+
+.dark .filter-buttons .btn-log-level {
+  border-right-color: rgba(100, 180, 255, 0.5);
+  background: var(--button-bg-dark);
+  color: var(--text-primary-dark) !important;
+  /* 强制使用浅色文字 */
+}
+
+/* 增强整个按钮组的边框可见性 */
+.dark .filter-buttons {
+  border-color: rgba(100, 180, 255, 0.6) !important;
+}
+
+/* 首尾按钮圆角 */
+.filter-buttons .btn-log-level:first-child {
+  border-top-left-radius: 8px;
+  border-bottom-left-radius: 8px;
+  border-left: none;
+}
+
+.filter-buttons .btn-log-level:last-child {
+  border-top-right-radius: 8px;
+  border-bottom-right-radius: 8px;
+  border-right: none;
+}
+
+/* 选中状态 */
+.filter-buttons .btn-log-level.selected {
+  background: var(--button-primary);
+  color: white;
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+}
+
+.dark .filter-buttons .btn-log-level.selected {
+  background: var(--button-primary-dark);
+  color: white;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.2);
+}
+
+/* 使用公共工具提示组件 */
+/* 工具提示样式已移至 core/tooltip.css */
+
+/* 选中状态 - 最高优先级 */
+.filter-buttons .btn-log-level.selected,
+.filter-buttons .btn-log-level.selected:hover {
+  background: var(--button-primary) !important;
+  color: white !important;
+  font-weight: 600 !important;
+  position: relative;
+  z-index: 10;
+  /* 确保高于工具提示 */
+}
+
+.dark .filter-buttons .btn-log-level.selected,
+.dark .filter-buttons .btn-log-level.selected:hover {
+  background: var(--button-primary-dark) !important;
+  color: white !important;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.3);
+  /* 增强选中状态文字可读性 */
+}
+
+/* 
+ * 日志级别按钮工具提示优化
+ * 基于公共组件tooltip.css的补充样式
+ */
+
+/* 确保按钮容器不裁剪工具提示 */
+.filter-buttons {
+  overflow: visible;
+  position: relative;
+}
+
+/* 提升选中按钮的工具提示层级 */
+.btn-log-level.selected[data-tooltip]:hover::before,
+.btn-log-level.selected[data-tooltip]:hover::after {
+  z-index: 1001;
+  /* 比普通状态高一级 */
+}
+
+
+
+/* 搜索容器布局 */
+.search-container {
+  flex: 1;
+  min-width: 200px;
+}
+
+.dark .search-container input {
+  color: #ffffff !important;
+  opacity: 0.9;
+}
+
+/* 日志条目样式 */
+.log-entry {
+  margin: 4px 0;
+  padding: 6px 8px;
+  border-radius: 0;
+  border-left: 2px solid transparent;
+  transition: all 0.2s ease;
+  font-size: 13px;
+}
+
+.log-entry:hover {
+  background: rgba(100, 180, 255, 0.15);
+}
+
+.dark .log-entry:hover {
+  background: rgba(100, 180, 255, 0.13);
+}
+
+/* 日志计数样式 */
+.page-info {
+  color: var(--text-secondary);
+  font-size: 13px;
+  margin-right: 12px;
+}
+
+.dark .page-info {
+  color: var(--text-primary-dark);
+  opacity: 0.9;
+  /* 适当降低透明度避免刺眼 */
+}
+
+/* 日志级别颜色定义 */
+.timestamp {
+  color: #2E7D32;
+  margin-right: 8px;
+  font-size: 12px;
+}
+
+.level-info {
+  color: #1565C0;
+  margin-right: 8px;
+}
+
+.level-error {
+  color: #C62828;
+  margin-right: 8px;
+}
+
+.level-warn {
+  color: #F57F17;
+  margin-right: 8px;
+}
+
+.level-request {
+  color: #0277BD;
+  margin-right: 8px;
+}
+
+.level-update {
+  color: #00897B;
+  margin-right: 8px;
+}
+
+.message {
+  color: var(--text-primary);
+}
+
+.ip-address {
+  color: #2E7D32;
+  margin-right: 8px;
+}
+
+/* 夜间模式颜色覆盖 */
+.dark .timestamp {
+  color: #81C784;
+}
+
+.dark .level-info {
+  color: #64B5F6;
+}
+
+.dark .level-error {
+  color: #E57373;
+}
+
+.dark .level-warn {
+  color: #FFD54F;
+}
+
+.dark .level-request {
+  color: #4FC3F7;
+}
+
+.dark .level-update {
+  color: #4DB6AC;
+}
+
+.dark .message {
+  color: white;
+}
+
+.dark .ip-address {
+  color: #81C784;
+}
+
+/* 日志显示区域 - 继承内容卡片样式 */
+.log-container.card.content-card {
+  padding: 8px;
+  flex-grow: 1;
+  min-height: 240px;
+  height: calc(100vh - 400px);
+  /* 调整高度计算 */
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  background: inherit;
+  border-radius: inherit;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(100, 180, 255, 0.5) transparent;
+  scroll-behavior: smooth;
+}
+
+/* 自动滚动到底部 */
+.log-container.card.content-card {
+  scroll-snap-type: y proximity;
+}
+
+.log-entry:last-child {
+  scroll-snap-align: end;
+}
+
+/* 自定义滚动条 - 日间模式 */
+.log-container.card.content-card::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.log-container.card.content-card::-webkit-scrollbar-track {
+  background: transparent;
+  border-radius: 4px;
+}
+
+.log-container.card.content-card::-webkit-scrollbar-thumb {
+  background-color: rgba(100, 180, 255, 0.5);
+  border-radius: 4px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+/* 夜间模式滚动条 */
+.dark .log-container.card.content-card::-webkit-scrollbar-thumb {
+  background-color: rgba(200, 200, 255, 0.3);
+}
+
+.log-container.card.content-card::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(100, 180, 255, 0.7);
+}
+
+.dark .log-container.card.content-card::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(200, 200, 255, 0.5);
+}
+
+/* 系统状态容器 - 优化水平居中布局 */
+.stats-container.card.content-card {
+  display: flex;
+  justify-content: center;
+  gap: 0;
+  flex-wrap: nowrap;
+  padding: 12px;
+  align-items: center;
+  background: inherit;
+  border-radius: inherit;
+  overflow: hidden;
+  /* 防止内容溢出 */
+}
+
+/* 状态项样式 - 等宽排列 */
+.stats-container .stat-item {
+  flex: 1 1 0;
+  /* 等宽分布 */
+  white-space: nowrap;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  padding: 8px 12px;
+  background: rgba(255, 255, 255, 0.05);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-primary);
+  display: flex;
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  position: relative;
+  margin: 0 4px;
+  border-radius: 6px;
+  line-height: 1.5;
+}
+
+/* 状态项标签 - 优化对齐 */
+.stats-container .stat-item::before {
+  content: attr(data-label);
+  font-size: 11px;
+  color: var(--text-secondary);
+  font-weight: 400;
+  line-height: 1.5;
+  vertical-align: middle;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* 项间分隔线 - 夜间模式移除 */
+.dark .stats-container .stat-item:not(:last-child)::after {
+  display: none;
+}
+
+/* 数值高亮 - 优化对齐 */
+.stats-container .stat-item span {
+  color: var(--accent-color);
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 1.5;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+  transition: all 0.3s ease;
+  vertical-align: middle;
+  display: inline-flex;
+  align-items: center;
+}
+
+.dark .stats-container .stat-item {
+  background: rgba(255, 255, 255, 0.03);
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.1);
+}
+
+.dark .stats-container .stat-item span {
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+/* 响应式调整 */
+@media (max-width: 768px) {
+  .control-container {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  /* 移动端按钮组布局优化 */
+  .filter-buttons {
+    flex-wrap: wrap;
+  }
+
+  .filter-buttons .logs-level-btn {
+    flex: 0 0 calc(50% - 1px);
+    border-right: 1px solid rgba(100, 180, 255, 0.3);
+    border-bottom: 1px solid rgba(100, 180, 255, 0.3);
+  }
+
+  .filter-buttons .logs-level-btn:nth-child(2n) {
+    border-right: none;
+  }
+
+  .filter-buttons .logs-level-btn:nth-last-child(-n+2) {
+    border-bottom: none;
+  }
+}

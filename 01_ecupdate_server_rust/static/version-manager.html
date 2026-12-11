@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<!--
+ * EasyClick 项目热更新系统 - 版本管理模块 [RUST重构版]
+ *
+ * @author 老鬼 <1156346325@qq.com>
+ * @version 2.0.0 [RUST重构版]
+ * @license MIT
+ * @copyright (c) 2025 EasyClick Team
+ * @description EasyClick项目热更新系统的版本管理界面
+ *  - 管理项目版本
+ *  - 支持版本回滚
+ *  - 清理旧版本
+ *  - 项目状态管理
+ * @repository https://gitee.com/Mr_laogui/EasyClickupdateIecRust
+ * @last-modified 2025-10-10
+ *
+ * 本项目遵循MIT开源协议，您可以自由使用、修改和分发本代码，但请保留上述版权信息。
+-->
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EasyClick 项目IEC热更新版本管理系统</title>
+    <link rel="icon" href="/static/image/logo.png">
+    <link rel="preload" href="/static/image/bg.png" as="image">
+    <link rel="stylesheet" href="/static/css/core/container.css">
+    <link rel="stylesheet" href="/static/css/core/ui-components.css">
+
+    <link rel="stylesheet" href="/static/css/core/header.css">
+    <link rel="stylesheet" href="/static/css/core/theme-toggle.css">
+    <link rel="stylesheet" href="/static/css/core/tooltip.css">
+    <link rel="stylesheet" href="/static/css/core/icons.css">
+    <link rel="stylesheet" href="/static/css/core/mask.css">
+    <link rel="stylesheet" href="/static/css/core/footer.css">
+    <link rel="stylesheet" href="/static/css/core/dialog.css">
+    <link rel="stylesheet" href="/static/css/base/variables.css">
+    <link rel="stylesheet" href="/static/css/pages/version-manager.css">
+
+
+<body>
+    <div id="dialogOverlay" class="modal">
+        <div class="modal-content">
+            <h3 id="dialog-title"></h3>
+            <p id="dialog-message"></p>
+            <div id="dialog-details" class="modal-details"></div>
+            <div class="confirm-buttons">
+                <button id="confirmNo" class="btn">取消</button>
+                <button id="confirmYes" class="btn">确认</button>
+            </div>
+        </div>
+    </div>
+    <div class="background-container"></div>
+
+    <div class="overlay-mask mask-layer"></div>
+    <div class="version-manager-container glass-container">
+        <header class="header-container">
+            <div class="header-logo">
+                <img src="/static/image/logo.png" alt="EasyClick Logo"
+                    style="max-height:40px; max-width:120px; object-fit:contain;">
+            </div>
+            <div class="header-content">
+                <h1 class="header-title">EasyClick 项目IEC文件版本管理系统</h1>
+                <div class="header-subtitle-container">
+                    <p class="header-subtitle">
+                        便捷管理您的项目热更新文件
+                        <span class="version-badge">v2.0.0</span>
+                    </p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <button type="button" class="header-action-btn" onclick="location.href='/static/logs.html'" title="查看日志">
+                    <div class="icon icon-logs"></div>
+                </button>
+                <button type="button" class="header-action-btn" onclick="location.href='/static/upload.html'" title="上传文件">
+                    <div class="icon icon-upload"></div>
+                </button>
+                <button type="button" id="darkModeToggle" class="header-action-btn theme-toggle" aria-label="切换夜间模式"
+                    title="切换夜间模式"></button>
+            </div>
+        </header>
+        <div id="app">
+            <div class="version-manager-card content-card">
+                <div class="toolbar-project">
+                    <label for="project-select" class="form-label">项目：</label>
+                    <select id="project-select" class="select-dropdown">
+                    </select>
+                </div>
+
+                <div class="search-container">
+                    <div class="input-wrapper">
+                        <input class="form-input" id="search-input" placeholder="输入搜索内容" type="text">
+                        <button class="clear-search-btn" onclick="document.getElementById('search-input').value=''">
+                            ×
+                        </button>
+                    </div>
+                </div>
+
+                <div class="toolbar-actions">
+                    <button id="search-name-btn" class="btn btn-action" title="按项目名称搜索">搜项目</button>
+                    <button id="search-version-btn" class="btn btn-action" title="按版本号搜索">搜版本</button>
+                    <button id="search-log-btn" class="btn btn-action" title="按变更说明搜索">搜变更</button>
+
+                </div>
+            </div>
+
+            <div class="version-manager-card content-card project-management">
+                <div style="display:flex; align-items:center; gap:16px; flex-wrap:wrap;">
+                    <div style="display:flex; align-items:center; gap:8px;">
+                        <span class="form-label">项目状态：</span>
+                        <span class="status-text" style="margin-right:8px;">已启用</span>
+                        <label class="switch" style="margin-right:12px;">
+                            <input type="checkbox" id="project-status" checked>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div style="display:flex; align-items:center; gap:8px;">
+                        <span class="form-label">项目类型：</span>
+                        <span id="project-type" style="color:var(--text-muted); font-weight:500;">--</span>
+                    </div>
+
+                    <div style="display:flex; align-items:center; gap:16px;">
+                        <span style="color:var(--text-muted);">
+                            <span style="font-weight:500;">运行时长：</span>
+                            <span id="project-uptime">--</span>
+                        </span>
+                        <span style="color:var(--text-muted);">
+                            <span style="font-weight:500;">版本数量：</span>
+                            <span id="version-count">--</span>
+                        </span>
+                    </div>
+                </div>
+
+                <div class="flex-end gap-md">
+                    <button id="cleanup-btn" class="btn btn-solid btn-action" title="清理旧版本(保留最新3个)">清理</button>
+                    <button id="refresh-versions-btn" class="btn btn-solid btn-action" title="刷新版本列表">
+                        <svg width="14" height="12" viewBox="0 0 22 22" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M23 4v6h-6"></path>
+                            <path d="M1 20v-6h6"></path>
+                            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                        </svg>
+                        刷新
+                    </button>
+                    <button id="delete-project-btn" class="btn btn-solid btn-action" title="删除整个项目(不可恢复)">删除项目</button>
+                </div>
+            </div>
+
+            <!-- 版本表格卡片容器 -->
+            <div class="version-table-card content-card">
+                <!-- 表格区域 -->
+                <div class="version-table-content">
+                    <table id="versions-table">
+                        <thead>
+                            <tr>
+                                <th>版本号</th>
+                                <th>上传时间</th>
+                                <th>变更说明</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            function initVersionManager() {
+                // 加载项目列表
+                fetch('/api/get/projects')
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error('获取项目列表失败');
+                        }
+                        return response.json();
+                    })
+                    .then(projects => {
+                        const app = document.getElementById('app');
+                        const projectSelect = document.getElementById('project-select');
+
+                        // 清空现有选项
+                        projectSelect.innerHTML = '';
+
+                        if (!projects || projects.length === 0) {
+                            // 恢复原有的无项目处理UI
+                            app.innerHTML = `
+                            <div style="text-align:center; padding:40px; background:rgba(255,255,255,0.2); border-radius:12px;">
+                                <h3><i class="icon-info-circle"></i> 没有找到项目</h3>
+                                <p style="margin:20px 0; color:var(--text-muted);">系统检测到您尚未创建任何项目</p>
+                                <div style="display:flex; justify-content:center; gap:16px; margin-top:24px;">
+                                    <button class="btn btn-primary" onclick="window.location.href='/static/upload.html'" 
+                                        style="padding:12px 24px; font-size:16px;">
+                                        <i class="icon-upload"></i> 上传项目
+                                    </button>
+                                    <button class="btn btn-secondary" onclick="showCreateProjectGuide()" 
+                                        style="padding:12px 24px; font-size:16px;">
+                                        <i class="icon-help-circle"></i> 创建指南
+                                    </button>
+                                </div>
+                            </div>
+                        `;
+                            return;
+                        }
+
+                        // 添加项目选项
+                        projects.forEach(p => {
+                            const option = document.createElement('option');
+                            option.value = p;
+                            option.textContent = p;
+                            projectSelect.appendChild(option);
+                        });
+
+                        // 加载第一个项目的版本数据
+                        loadVersions(projects[0]);
+
+                        // 设置事件监听器
+                        setupEventListeners();
+                    })
+                    .catch(error => {
+                        console.error('加载项目列表失败:', error);
+                        document.getElementById('app').innerHTML = `
+                        <div style="text-align:center; padding:40px; background:rgba(255,0,0,0.1); border-radius:12px;">
+                            <h3 style="color:var(--error-color)"><i class="icon-alert-triangle"></i> 加载失败</h3>
+                            <p style="margin:20px 0; color:var(--text-muted);">${error.message || '服务器连接异常'}</p>
+                            <div style="display:flex; justify-content:center; gap:16px; margin-top:24px;">
+                                <button class="btn btn-primary" onclick="location.reload()" 
+                                    style="padding:12px 24px; font-size:16px;">
+                                    <i class="icon-refresh-cw"></i> 重试
+                                </button>
+                                <button class="btn btn-secondary" onclick="showTroubleshooting()" 
+                                    style="padding:12px 24px; font-size:16px;">
+                                    <i class="icon-settings"></i> 故障排查
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                    });
+
+                // 恢复原有的帮助函数
+                window.showCreateProjectGuide = function () {
+                    showOperationDialog({
+                        type: 'info',
+                        title: '项目创建指南',
+                        message: '如何创建您的第一个项目',
+                        details: `
+                        1. 准备您的IEC项目文件<br>
+                        2. 点击"上传项目"按钮<br>
+                        3. 选择项目文件并填写版本信息<br>
+                        4. 等待上传完成即可使用
+                    `
+                    });
+                };
+
+                window.showTroubleshooting = function () {
+                    showOperationDialog({
+                        type: 'info',
+                        title: '故障排查',
+                        message: '常见问题解决方法',
+                        details: `
+                        1. 检查网络连接是否正常<br>
+                        2. 确保服务端正在运行<br>
+                        3. 查看浏览器控制台错误日志<br>
+                        4. 联系管理员获取支持
+                    `
+                    });
+                };
+            }
+
+            function setupEventListeners() {
+                document.getElementById('project-select').addEventListener('change', function () {
+                    const project = this.value;
+                    loadVersions(project);
+                });
+
+                document.getElementById('project-status').addEventListener('change', function () {
+                    const project = document.getElementById('project-select').value;
+                    const isActive = this.checked;
+                    const currentStatus = document.querySelector('.status-text').textContent;
+
+                    if (!isActive && currentStatus === '已启用') {
+                        showOperationDialog({
+                            type: 'disable',
+                            title: '禁用项目',
+                            message: `确定要禁用项目 ${project} 吗？`,
+                            details: '禁用后该项目的所有功能将不可用'
+                        }).then(confirmed => {
+                            if (confirmed) {
+                                updateProjectStatus(project, isActive, this);
+                            } else {
+                                this.checked = true;
+                            }
+                        });
+                    } else {
+                        updateProjectStatus(project, isActive, this);
+                    }
+                });
+
+                function updateProjectStatus(project, isActive, checkboxElement) {
+                    fetch(`/api/project/status?project=${encodeURIComponent(project)}&status=${isActive}`, {
+                        method: 'PUT'
+                    })
+                        .then(response => response.json())
+                        .then(data => {
+                            if (data.status === 'success') {
+                                document.querySelector('.status-text').textContent = isActive ? '已启用' : '已禁用';
+
+                                loadVersions(project);
+                            } else {
+                                checkboxElement.checked = !isActive;
+                                showError({
+                                    title: '操作失败',
+                                    message: data.error || '状态更新失败'
+                                });
+                            }
+                        })
+                        .catch(error => {
+                            console.error('状态切换错误:', error);
+                            checkboxElement.checked = !isActive;
+                            showError({
+                                title: '请求失败',
+                                message: '无法更新项目状态'
+                            });
+                        });
+                }
+
+                document.getElementById('search-name-btn').addEventListener('click', handleProjectSearch);
+                document.getElementById('search-version-btn').addEventListener('click', handleVersionSearch);
+                document.getElementById('search-log-btn').addEventListener('click', handleLogSearch);
+
+                document.getElementById('search-input').addEventListener('keypress', function (e) {
+                    if (e.key === 'Enter') {
+                        handleProjectSearch();
+                    }
+                });
+                document.getElementById('search-input').addEventListener('input', function () {
+                    if (this.value.trim() === '') {
+                        const project = document.getElementById('project-select').value;
+                        loadVersions(project);
+                    }
+                });
+
+                document.getElementById('cleanup-btn').addEventListener('click', handleCleanup);
+
+                document.getElementById('delete-project-btn').addEventListener('click', handleDeleteProject);
+
+                document.getElementById('refresh-versions-btn').addEventListener('click', function () {
+                    // 先刷新项目列表
+                    fetch('/api/get/projects')
+                        .then(response => response.json())
+                        .then(projects => {
+                            const projectSelect = document.getElementById('project-select');
+                            const currentProject = projectSelect.value;
+
+                            // 更新项目下拉框
+                            projectSelect.innerHTML = '';
+                            projects.forEach(p => {
+                                const option = document.createElement('option');
+                                option.value = p;
+                                option.textContent = p;
+                                projectSelect.appendChild(option);
+                            });
+
+                            // 恢复之前选中的项目
+                            if (projects.includes(currentProject)) {
+                                projectSelect.value = currentProject;
+                            }
+
+                            // 然后刷新版本列表
+                            const projectToLoad = projectSelect.value || projects[0];
+                            if (projectToLoad) {
+                                loadVersions(projectToLoad, '', function () {
+                                    showOperationDialog({
+                                        type: 'success',
+                                        title: '刷新完成',
+                                        message: '已刷新项目和版本列表',
+                                        details: '所有信息已更新'
+                                    });
+                                });
+                            }
+                        })
+                        .catch(error => {
+                            console.error('刷新项目列表失败:', error);
+                            // 如果项目列表刷新失败，至少尝试刷新版本列表
+                            const project = document.getElementById('project-select').value;
+                            if (project) {
+                                loadVersions(project);
+                            }
+                        });
+                });
+            }
+
+            function handleProjectSearch() {
+                const keyword = document.getElementById('search-input').value.trim().toLowerCase();
+                if (!keyword) return;
+
+                const options = document.getElementById('project-select').options;
+                const matches = [];
+
+                for (let i = 0; i < options.length; i++) {
+                    if (options[i].text.toLowerCase().includes(keyword)) {
+                        matches.push(options[i]);
+                    }
+                }
+
+                if (matches.length === 1) {
+                    matches[0].selected = true;
+                    loadVersions(matches[0].value);
+                } else if (matches.length > 1) {
+                    showOperationDialog({
+                        type: 'select',
+                        title: '选择项目',
+                        message: `找到${matches.length}个匹配项目`,
+                        details: matches.map(m => m.text).join('<br>')
+                    });
+                } else {
+                    showError({
+                        title: '未找到项目',
+                        message: `没有找到包含"${keyword}"的项目`
+                    });
+                }
+            }
+
+            function handleVersionSearch() {
+                const version = document.getElementById('search-input').value.trim();
+                if (!version) {
+                    showError({
+                        title: '搜索失败',
+                        message: '请输入要搜索的版本号'
+                    });
+                    return;
+                }
+
+                const project = document.getElementById('project-select').value;
+                const versions = Array.from(document.querySelectorAll('#versions-table tbody tr'));
+
+                let found = false;
+                versions.forEach(row => {
+                    const versionCell = row.cells[0];
+                    if (versionCell.textContent.includes(version)) {
+                        row.style.display = '';
+                        versionCell.style.backgroundColor = 'rgba(255, 255, 0, 0.3)';
+                        setTimeout(() => versionCell.style.backgroundColor = '', 3000);
+                        found = true;
+                    } else {
+                        row.style.display = 'none';
+                    }
+                });
+
+                if (!found) {
+                    showError({
+                        title: '未找到版本',
+                        message: `项目 ${project} 中没有找到版本 ${version}`
+                    });
+                }
+            }
+
+            function handleLogSearch() {
+                const keyword = document.getElementById('search-input').value.trim().toLowerCase();
+                if (!keyword) {
+                    showError({
+                        title: '搜索失败',
+                        message: '请输入要搜索的关键词'
+                    });
+                    return;
+                }
+
+                const project = document.getElementById('project-select').value;
+                const versions = Array.from(document.querySelectorAll('#versions-table tbody tr'));
+
+                let found = false;
+                versions.forEach(row => {
+                    const msgCell = row.cells[2];
+                    if (msgCell.textContent.toLowerCase().includes(keyword)) {
+                        row.style.display = '';
+                        msgCell.style.backgroundColor = 'rgba(255, 255, 0, 0.3)';
+                        setTimeout(() => msgCell.style.backgroundColor = '', 3000);
+                        found = true;
+                    } else {
+                        row.style.display = 'none';
+                    }
+                });
+
+                if (!found) {
+                    showError({
+                        title: '未找到变更',
+                        message: `项目 ${project} 中没有找到包含"${keyword}"的变更说明`
+                    });
+                }
+            }
+
+            function handleCleanup() {
+                const project = document.getElementById('project-select').value;
+                showOperationDialog({
+                    type: 'cleanup',
+                    title: '清理旧版本',
+                    message: `确定要清理项目 ${project} 的旧版本吗？`,
+                    details: '将保留最新3个版本，其他版本将被永久删除'
+                }).then(confirmed => {
+                    if (confirmed) {
+                        fetch(`/api/versions/cleanup?project=${encodeURIComponent(project)}&keep=3`, {
+                            method: 'DELETE'
+                        })
+                            .then(response => {
+                                if (!response.ok) {
+                                    return response.text().then(text => {
+                                        try {
+                                            const err = JSON.parse(text);
+                                            throw err;
+                                        } catch {
+                                            throw new Error(text || `清理失败 (状态码: ${response.status})`);
+                                        }
+                                    });
+                                }
+                                return response.json();
+                            })
+                            .then(data => {
+                                if (data.status === 'success') {
+                                    showOperationDialog({
+                                        type: 'success',
+                                        title: '清理成功',
+                                        message: `保留 ${data.kept} 个版本`,
+                                        details: '旧版本已清理完成'
+                                    });
+                                    loadVersions(project);
+                                } else {
+                                    showError(data);
+                                }
+                            })
+                            .catch(error => {
+                                console.error('清理旧版本错误:', error);
+                                showError({
+                                    title: '清理失败',
+                                    message: error.message || '清理旧版本时发生错误'
+                                });
+                            });
+                    }
+                });
+            }
+
+            function handleDeleteProject() {
+                const project = document.getElementById('project-select').value;
+                const isActive = document.getElementById('project-status').checked;
+
+                if (isActive) {
+                    showError({
+                        title: '无法删除',
+                        message: `项目 ${project} 当前处于启用状态`,
+                        solution: '请先禁用项目再执行删除操作'
+                    });
+                    return;
+                }
+
+                showOperationDialog({
+                    type: 'delete',
+                    title: '删除项目',
+                    message: `确定要删除项目 ${project} 吗？`,
+                    details: '此操作不可恢复！所有版本数据将被永久删除！'
+                }).then(confirmed => {
+                    if (!confirmed) return;
+
+                    fetch(`/api/project?project=${encodeURIComponent(project)}`, {
+                        method: 'DELETE'
+                    })
+                        .then(response => {
+                            if (!response.ok) {
+                                return response.json().then(err => { throw err; });
+                            }
+                            return response.json();
+                        })
+                        .then(data => {
+                            if (data.status === 'success') {
+                                showOperationDialog({
+                                    type: 'success',
+                                    title: '删除成功',
+                                    message: `项目 ${project} 已删除`,
+                                    details: '所有相关数据已永久删除'
+                                }).then(() => {
+                                    location.reload();
+                                });
+                            } else {
+                                showError(data);
+                            }
+                        })
+                        .catch(error => {
+                            console.error('删除项目错误:', error);
+                            showError({
+                                title: '删除失败',
+                                message: error.message || '删除项目时发生错误'
+                            });
+                        });
+                });
+            }
+
+            document.addEventListener('DOMContentLoaded', initVersionManager);
+
+            function showOperationDialog(options) {
+                return new Promise((resolve) => {
+                    const modal = document.createElement('div');
+                    modal.className = 'modal';
+
+                    const dialog = document.createElement('div');
+                    dialog.className = 'modal-content';
+                    if (options.type) {
+                        dialog.classList.add(`operation-type-${options.type}`);
+                    }
+
+                    const title = document.createElement('h3');
+                    title.textContent = options.title || '确认操作';
+
+                    const message = document.createElement('p');
+                    message.textContent = options.message || '';
+
+                    const details = document.createElement('div');
+                    details.className = 'modal-details';
+                    details.innerHTML = options.details || '';
+                    details.style.display = options.details ? 'block' : 'none';
+
+                    const actions = document.createElement('div');
+                    actions.className = 'confirm-buttons';
+
+                    const cancelBtn = document.createElement('button');
+                    cancelBtn.id = 'confirmNo';
+                    cancelBtn.textContent = '取消';
+
+                    const confirmBtn = document.createElement('button');
+                    confirmBtn.id = 'confirmYes';
+                    confirmBtn.textContent = '确认';
+
+                    actions.append(cancelBtn, confirmBtn);
+                    dialog.append(title, message, details, actions);
+                    modal.appendChild(dialog);
+                    document.body.appendChild(modal);
+
+                    modal.style.display = 'flex';
+
+                    const handleConfirm = (result) => {
+                        modal.remove();
+                        resolve(result);
+                    };
+
+                    cancelBtn.onclick = () => handleConfirm(false);
+                    confirmBtn.onclick = () => handleConfirm(true);
+                    modal.onclick = (e) => {
+                        if (e.target === modal) {
+                            handleConfirm(false);
+                        }
+                    };
+                });
+            }
+
+            function loadVersions(project, keyword = '', callback) {
+                let url = `/api/versions?project=${project}`;
+                if (keyword) {
+                    // 清除之前的高亮
+                    document.querySelectorAll('#versions-table td').forEach(td => {
+                        td.style.backgroundColor = '';
+                    });
+                    url += `&search=${encodeURIComponent(keyword)}`;
+                }
+                // 获取版本数据（包含项目状态）
+                fetch(url)
+                    .then(r => {
+                        if (!r.ok) throw new Error(`加载失败: ${r.status}`);
+                        return r.json();
+                    })
+                    .then(data => {
+                        // 按上传时间降序排序（最新的在前）
+                        data.versions.sort((a, b) => {
+                            const timeA = a.upload_time_rfc3339 ? new Date(a.upload_time_rfc3339) : new Date(a.upload_time * 1000);
+                            const timeB = b.upload_time_rfc3339 ? new Date(b.upload_time_rfc3339) : new Date(b.upload_time * 1000);
+                            return timeB - timeA;
+                        });
+
+                        // 更新版本表格
+                        const tbody = document.querySelector('#versions-table tbody');
+                        // 更新版本表格
+                        document.querySelector('#versions-table tbody').innerHTML = data.versions.map(v => `
+                            <tr ${v.active ? 'class="active-version"' : ''} data-version="${v.version || v.ver}" data-active="${v.active}">
+                                <td style="white-space:nowrap">${v.version || v.ver || '未知版本'}${v.active ? '<span class="active-version-star">★</span>' : ''}</td>
+                                <td style="white-space:nowrap">${v.upload_time_rfc3339 ?
+                                new Date(v.upload_time_rfc3339).toLocaleString() :
+                                new Date(v.upload_time * 1000).toLocaleString()
+                            }</td>
+                                <td style="width:100%" class="change-log-cell" title="${v.msg || v.change_log || '无'}">
+                                    <span>${v.msg || v.change_log || '无'}</span>
+                                </td>
+                                <td style="white-space:nowrap">
+                                        <div style="display:flex; justify-content:center; gap:4px">
+                                        <button class="btn btn-solid btn-small btn-fixed-width" onclick="downloadVersion('${project}', '${v.version || v.ver}')" title="下载此版本">下载</button>
+                                        <button class="btn btn-solid btn-small btn-fixed-width" onclick="rollbackVersion('${project}', '${v.version || v.ver}')" title="切换到此版本">切换</button>
+                                        <button class="btn btn-solid btn-small btn-delete btn-fixed-width" onclick="deleteVersion('${project}', '${v.version || v.ver}')" title="删除此版本">删除</button>
+                                    </div>
+                                </td>
+                            </tr>
+                        `).join('');
+
+                        // 更新项目状态显示
+                        const statusToggle = document.getElementById('project-status');
+                        const statusText = document.querySelector('.status-text');
+                        const uptimeDisplay = document.getElementById('project-uptime');
+                        const projectTypeDisplay = document.getElementById('project-type');
+
+                        // 统一处理status字段（支持布尔值或字符串"active"/"disabled"）
+                        const isActive = typeof data.status === 'boolean' ?
+                            data.status :
+                            data.status === 'active';
+
+                        statusToggle.checked = isActive;
+                        statusText.textContent = isActive ? '已启用' : '已禁用';
+                        uptimeDisplay.textContent = data.uptime || '--';
+
+                        // 显示项目类型
+                        if (data.project_type) {
+                            // 后端返回的是小写：android 或 ios
+                            const projectType = data.project_type === 'android' ? 'Android' : 'iOS';
+                            projectTypeDisplay.textContent = projectType;
+                            projectTypeDisplay.dataset.type = projectType;
+                        } else {
+                            projectTypeDisplay.textContent = 'Android (默认)';
+                            projectTypeDisplay.dataset.type = 'Android';
+                        }
+                        // 确保获取完整的版本数量，即使超过限制
+                        const versionCount = data.total_versions || data.version_count || data.versions?.length || 0;
+                        const versionCountElement = document.getElementById('version-count');
+                        versionCountElement.textContent = versionCount;
+
+                        // 当版本数量达到或超过30个时显示警告样式
+                        if (versionCount >= 30) {
+                            versionCountElement.style.color = 'var(--error-color)';
+                            versionCountElement.textContent = `${versionCount} (已超限)`;
+                        } else {
+                            versionCountElement.style.color = '';
+                            versionCountElement.textContent = versionCount;
+                        }
+
+                        // 立即更新开关UI状态
+                        const slider = statusToggle.nextElementSibling;
+                        if (isActive) {
+                            slider.style.backgroundColor = 'var(--primary-color)';
+                        } else {
+                            slider.style.backgroundColor = 'var(--error-color)';
+                        }
+
+
+                        if (callback) {
+                            callback(data);
+                        }
+
+                        // 添加项目状态切换事件
+                        document.querySelectorAll('.project-toggle').forEach(toggle => {
+                            toggle.addEventListener('click', function () {
+                                const project = this.dataset.project;
+                                const isActive = this.classList.contains('active');
+
+                                fetch(`/projects/${project}/set_status/${isActive}`, {
+                                    method: 'PUT',
+                                    headers: {
+                                        'Content-Type': 'application/json'
+                                    },
+                                    body: JSON.stringify({
+                                        active: !isActive
+                                    })
+                                })
+                                    .then(response => response.json())
+                                    .then(data => {
+                                        if (data.success) {
+                                            this.classList.toggle('active');
+                                            this.textContent = data.active ? '已启用' : '已禁用';
+                                        } else {
+                                            showError({
+                                                title: '操作失败',
+                                                message: data.message || '状态更新失败'
+                                            });
+                                        }
+                                    })
+                                    .catch(error => {
+                                        showError({
+                                            title: '请求错误',
+                                            message: '无法更新项目状态'
+                                        });
+                                    });
+                            });
+                        });
+                    }).catch(error => {
+                        console.error('加载版本数据失败:', error);
+                        showError({
+                            title: '加载失败',
+                            message: error.message || '无法获取版本数据'
+                        });
+                        const tbody = document.querySelector('#versions-table tbody');
+                        if (tbody) {
+                            tbody.innerHTML = '<tr><td colspan="4" style="color:var(--error-color)">加载版本数据失败</td></tr>';
+                        }
+                    });
+            }
+
+            window.downloadVersion = function (project, version) {
+                window.open(`/api/download/file/${project}/v${version}.iec`, '_blank');
+            };
+
+            window.deleteVersion = function (project, version) {
+                showOperationDialog({
+                    type: 'delete',
+                    title: '删除版本',
+                    message: `确定要删除版本 ${version} 吗？`,
+                    details: '此操作不可恢复！删除后将无法找回该版本'
+                }).then(confirmed => {
+                    if (confirmed) {
+                        fetch(`/api/version?project=${encodeURIComponent(project)}&version=${encodeURIComponent(version)}`, {
+                            method: 'DELETE'
+                        })
+                            .then(response => {
+                                if (!response.ok) {
+                                    return response.json().then(err => { throw err; });
+                                }
+                                return response.json();
+                            })
+                            .then(data => {
+                                if (data.status === 'success') {
+                                    showOperationDialog({
+                                        type: 'success',
+                                        title: '删除成功',
+                                        message: `版本 ${version} 已删除`,
+                                        details: '该版本已从系统中永久移除'
+                                    });
+                                    loadVersions(project);
+                                } else {
+                                    showError(data);
+                                }
+                            })
+                            .catch(error => {
+                                console.error('Error:', error);
+                                if (error.errorType) {
+                                    showError(error);
+                                } else {
+                                    showError({
+                                        title: '删除失败',
+                                        message: '删除版本时发生错误',
+                                        solution: '请确保该版本不是当前激活版本'
+                                    });
+                                }
+                            });
+                    }
+                });
+            };
+
+            function showError(errorData) {
+                const dialog = document.getElementById('dialogOverlay');
+                document.getElementById('dialog-title').textContent = errorData.title || '操作失败';
+                document.getElementById('dialog-message').textContent = errorData.message || errorData.error || '发生错误';
+                document.getElementById('dialog-details').innerHTML = errorData.solution || '';
+
+                dialog.querySelector('.modal-content').className = 'modal-content dialog-type-error';
+
+                document.getElementById('confirmNo').style.display = 'none';
+                document.getElementById('confirmYes').textContent = '确定';
+
+                dialog.classList.add('show');
+
+                document.getElementById('confirmYes').onclick = () => {
+                    dialog.classList.remove('show');
+                    const project = document.getElementById('project-select').value;
+                    if (project) loadVersions(project);
+                };
+            }
+
+            function showOperationDialog(options) {
+                return new Promise((resolve) => {
+                    const dialog = document.getElementById('dialogOverlay');
+                    document.getElementById('dialog-title').textContent = options.title || '确认操作';
+                    document.getElementById('dialog-message').textContent = options.message || '';
+                    document.getElementById('dialog-details').innerHTML = options.details || '';
+
+                    // 设置对话框类型
+                    dialog.querySelector('.modal-content').className = `modal-content dialog-type-${options.type || 'info'}`;
+
+                    // 显示两个按钮
+                    const confirmNo = document.getElementById('confirmNo');
+                    const confirmYes = document.getElementById('confirmYes');
+
+                    confirmNo.style.display = '';
+                    confirmNo.textContent = '取消';
+                    confirmYes.textContent = '确认';
+
+                    const handleConfirm = (result) => {
+                        dialog.classList.remove('show');
+                        resolve(result);
+                    };
+
+                    confirmNo.onclick = () => handleConfirm(false);
+                    confirmYes.onclick = () => handleConfirm(true);
+
+                    dialog.classList.add('show');
+                });
+            }
+
+            window.rollbackVersion = function (project, version) {
+                showOperationDialog({
+                    type: 'rollback',
+                    title: '版本回滚',
+                    message: `确定要将项目 ${project} 回滚到版本 ${version} 吗？`,
+                    details: '当前版本将被替换为指定版本，请确保已备份重要数据'
+                }).then(confirmed => {
+                    if (confirmed) {
+                        fetch(`/api/version/switch?project=${encodeURIComponent(project)}&version=${encodeURIComponent(version)}`, {
+                            method: 'POST'
+                        })
+                            .then(response => {
+                                if (!response.ok) {
+                                    return response.json().then(err => { throw err; });
+                                }
+                                return response.json();
+                            })
+                            .then(data => {
+                                if (data.status === 'success') {
+                                    showOperationDialog({
+                                        type: 'success',
+                                        title: '回滚成功',
+                                        message: `项目 ${project} 已回滚到版本 ${version}`,
+                                        details: '系统已更新当前生效版本'
+                                    });
+                                    loadVersions(project);
+                                } else {
+                                    showError(data);
+                                }
+                            })
+                            .catch(error => {
+                                console.error('Error:', error);
+                                if (error.errorType) {
+                                    showError(error);
+                                } else {
+                                    showError({
+                                        title: '回滚失败',
+                                        message: '版本回滚时发生错误',
+                                        solution: '请确保目标版本存在且文件完整'
+                                    });
+                                }
+                            });
+                    }
+                });
+            };
+
+            function closeSearchModal(event) {
+                if (event) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                }
+                const modal = document.getElementById('searchModal');
+                if (modal) {
+                    modal.style.display = 'none';
+                }
+            }
+
+            window.closeSearchModal = function (event) {
+                if (event) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                }
+                const modal = document.getElementById('searchModal');
+                if (modal) {
+                    modal.style.display = 'none';
+                }
+            };
+
+            (() => {
+                const toggle = document.getElementById('darkModeToggle');
+                const isDark = localStorage.getItem('darkMode') === 'true';
+                const html = document.documentElement;
+
+                html.classList.toggle('dark', isDark);
+                toggle.classList.toggle('dark-mode', isDark);
+
+                toggle.addEventListener('click', () => {
+                    const isNowDark = !html.classList.contains('dark');
+                    html.classList.toggle('dark', isNowDark);
+                    toggle.classList.toggle('dark-mode', isNowDark);
+                    localStorage.setItem('darkMode', isNowDark);
+                }, { passive: true });
+            })();
+        </script>
+
+        <style>
+            #versions-table th {
+                color: var(--text-primary);
+            }
+
+            #versions-table td {
+                color: var(--text-primary);
+                font-size: 13px;
+            }
+
+            .dark #versions-table th {
+                color: var(--text-primary-dark);
+            }
+
+            .dark #versions-table td {
+                color: var(--text-primary-dark);
+                font-size: 13px;
+            }
+        </style>
+
+
+    </div>
+    <div class="footer">
+        <div class="footer-content">
+            <div class="friend-links">
+                <span class="friend-links-title">友情链接：</span>
+                <a href="https://ieasyclick.com" target="_blank" class="friend-link">EasyClick官网</a>
+                <a href="https://home.laoguicom.top" target="_blank" class="friend-link">老鬼编程学院</a>
+                <a href="http://laoleng.vip" target="_blank" class="friend-link">老冷编程学院</a>
+            </div>
+            <span class="copyright">© 2025 <a href="https://gitee.com/Mr_laogui/EasyClickupdateIecRust" target="_blank"
+                    class="friend-link">老鬼开源 EasyClick 热更新系统</a> - 版权所有</span>
+        </div>
+</body>
+
+</html>

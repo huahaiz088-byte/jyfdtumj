@@ -1,0 +1,1304 @@
+<!DOCTYPE html>
+<!--
+ * EasyClick 项目热更新系统 - 日志监控模块 [RUST重构版]
+ *
+ * @author 老鬼 <1156346325@qq.com>
+ * @version 2.0.0 [RUST重构版]
+ * @license MIT
+ * @copyright (c) 2025 EasyClick Team
+ * @description EasyClick项目热更新系统的日志监控界面
+ *  - 实时显示服务器日志
+ *  - 支持多级日志筛选(INFO/ERROR/WARN/REQUEST/UPDATE)
+ *  - 支持关键词搜索
+ *  - 系统资源监控(CPU/内存/磁盘)
+ *  - 昼夜模式切换
+ * @repository https://gitee.com/Mr_laogui/EasyClickupdateIecRust
+ * @last-modified 2025-10-10
+ *
+ * 本项目遵循MIT开源协议，您可以自由使用、修改和分发本代码，但请保留上述版权信息。
+ -->
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta content="width=device-width, initial-scale=1.0" name="viewport">
+    <title>EasyClickIEC热更新系统日志</title>
+    <link href="image/logo.png" rel="icon">
+    <link rel="preload" href="/static/image/bg.png" as="image">
+    <style>
+        :root {
+            --color-scheme: light;
+            --primary-color: #4CAF50;
+            --primary-dark: #2E7D32;
+            --primary-light: #A5D6A7;
+            --secondary-color: #4285F4;
+            --text-color: #333;
+            --text-light: #666;
+            --text-muted: #888;
+            --bg-color: #f9f9f9;
+            --bg-light: #f8f9fa;
+            --border-color: #ddd;
+            --border-focus: #4CAF50;
+            --error-color: #ff4444;
+            --success-color: #3c763d;
+            --success-bg: #dff0d8;
+            --error-bg: #f2dede;
+            --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.1);
+            --shadow-md: 0 4px 8px rgba(0, 0, 0, 0.12);
+            --transition: all 0.3s ease;
+            --radius-sm: 4px;
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --spacing-xs: 4px;
+            --spacing-sm: 8px;
+            --spacing-md: 12px;
+            --spacing-lg: 16px;
+            --spacing-xl: 24px;
+        }
+
+        :root[style*="--color-scheme: dark"],
+        :root.dark-mode {
+            --text-color: #f0f0f0;
+            --text-light: #b0b0b0;
+            --bg-color: #080808;
+            --bg-light: #121212;
+            --border-color: #444;
+            --success-bg: #1e3b1e;
+            --error-bg: #3b1e1e;
+            background-color: var(--bg-color);
+        }
+
+        .system-monitor {
+            display: flex;
+            justify-content: space-around;
+            padding: 10px;
+            margin-bottom: var(--spacing-md);
+            flex-wrap: wrap;
+            gap: 10px;
+            background: rgba(0, 0, 0, 0.08);
+            border-radius: var(--radius-sm);
+        }
+
+        :root.dark-mode .system-monitor {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .system-stat {
+            display: flex;
+            align-items: center;
+            font-size: 14px;
+            color: var(--text-light);
+        }
+
+        :root.dark-mode .system-stat {
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        :root.dark-mode .stat-value {
+            color: #ffffff;
+            font-weight: bold;
+        }
+
+        .stat-label {
+            font-weight: 500;
+            margin-right: 5px;
+        }
+
+        .stat-value {
+            font-family: monospace;
+            font-weight: bold;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html,
+        body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            line-height: 1.6;
+            color: var(--text-color);
+            background-color: var(--bg-color);
+            position: relative;
+        }
+
+        /* 背景设置 */
+        body {
+            background: var(--bg-color) url('/static/image/bg.png') center/cover no-repeat;
+            background-attachment: fixed;
+        }
+
+        /* 主容器样式 */
+        .container {
+            max-width: 1400px;
+            margin: 20px auto;
+            padding: var(--spacing-lg);
+            height: calc(100vh - 40px);
+            display: flex;
+            flex-direction: column;
+            background-color: rgba(255, 255, 255, 0.7);
+            position: relative;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-md);
+        }
+
+        :root.dark-mode .container {
+            background-color: rgba(0, 0, 0, 0.44);
+            border-color: rgba(255, 255, 255, 0.3);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+        }
+
+        .header,
+        .controls {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-md);
+            padding: var(--spacing-md);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .header {
+            margin-bottom: var(--spacing-md);
+        }
+
+        .controls {
+            background: var(--bg-light);
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .controls-group {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .logo img {
+            width: 40px;
+            height: 40px;
+            transition: filter 0.3s ease;
+        }
+
+        :root.dark-mode .logo img {
+            filter: brightness(0) invert(1);
+        }
+
+        .title h1 {
+            margin: 0;
+            font-size: 24px;
+            font-weight: 600;
+        }
+
+        .subtitle {
+            margin-top: 5px;
+            color: var(--text-light);
+            font-size: 14px;
+        }
+
+        .btn {
+            padding: 10px 18px;
+            border: none;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 500;
+            transition: var(--transition);
+        }
+
+        .btn-secondary {
+            background: var(--secondary-color);
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #3367d6;
+        }
+
+        button#darkModeToggle.dark-mode-toggle {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            cursor: pointer;
+            position: relative;
+            z-index: 1000;
+            background:
+                linear-gradient(90deg,
+                    #f0f0f0 0%,
+                    #f0f0f0 50%,
+                    #000000 50%,
+                    #000000 100%);
+            transition: transform 0.2s ease;
+            border: 1px solid var(--border-color);
+        }
+
+        :root.dark-mode button#darkModeToggle.dark-mode-toggle {
+            background:
+                linear-gradient(90deg,
+                    #000000 0%,
+                    #000000 50%,
+                    #ffffff 50%,
+                    #ffffff 100%);
+        }
+
+        button#darkModeToggle.dark-mode-toggle:hover {
+            transform: scale(1.1);
+        }
+
+        .btn-danger {
+            background: var(--error-color);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #cc0000;
+        }
+
+        .search-box,
+        .filter-btn,
+        .auto-refresh select {
+            padding: 8px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            background: var(--bg-light);
+            transition: var(--transition);
+        }
+
+        :root.dark-mode .search-box,
+        :root.dark-mode .filter-btn,
+        :root.dark-mode .auto-refresh select {
+            background: var(--bg-color);
+            color: var(--text-color);
+        }
+
+        .search-container {
+            flex: 1;
+            max-width: 350px;
+            display: flex;
+            align-items: center;
+            position: relative;
+            min-width: 200px;
+            padding-right: 30px;
+            /* 为清除按钮预留空间 */
+        }
+
+        .search-box {
+            flex: 1;
+            width: 100%;
+            padding: 8px 36px 8px 12px;
+            min-width: 120px;
+            background: var(--bg-light);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            position: relative;
+            z-index: 1;
+            transition: var(--transition);
+            box-sizing: border-box;
+        }
+
+        .search-box:focus {
+            outline: none;
+            border-color: var(--border-focus);
+            box-shadow: 0 0 0 2px rgba(76, 175, 80, 0.1);
+        }
+
+        .clear-search-btn {
+            display: flex !important;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--border-color);
+            color: var(--text-color);
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            padding: 0;
+            width: 24px;
+            height: 24px;
+            min-width: 24px;
+            min-height: 24px;
+            align-items: center;
+            justify-content: center;
+            opacity: 1;
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 100;
+            pointer-events: auto;
+            border-radius: 50%;
+            transition: all 0.2s ease;
+            box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.1);
+        }
+
+        .clear-search-btn:hover {
+            background: var(--error-color);
+            color: white;
+            border-color: var(--error-color);
+            transform: translateY(-50%) scale(1.1);
+        }
+
+        :root.dark-mode .clear-search-btn {
+            background: rgba(255, 255, 255, 0.3);
+            color: var(--text-color);
+            border-color: var(--text-light);
+        }
+
+        :root.dark-mode .clear-search-btn:hover {
+            background: var(--error-color);
+            color: white;
+            border-color: var(--error-color);
+        }
+
+        .filter-btn {
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .filter-btn.active {
+            background: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 2px rgba(76, 175, 80, 0.3);
+        }
+
+        .action-btn {
+            padding: 8px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            background: var(--bg-light);
+            color: var(--text-color);
+            cursor: pointer;
+            transition: var(--transition);
+            user-select: none;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+        }
+
+        .action-btn:hover {
+            background: rgba(0, 0, 0, 0.1);
+        }
+
+        .action-btn:active {
+            transform: translateY(1px);
+            background: var(--bg-light) !important;
+            box-shadow: none !important;
+        }
+
+        .action-btn:focus {
+            outline: none;
+        }
+
+        :root.dark-mode .action-btn {
+            color: var(--text-color);
+        }
+
+        :root.dark-mode .action-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        /* 分页样式 */
+        .pagination {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .pagination-btn {
+            padding: 8px 16px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            background: var(--bg-light);
+            color: var(--text-color);
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .pagination-btn:hover {
+            background: rgba(0, 0, 0, 0.1);
+            border-color: var(--primary-color);
+        }
+
+        .pagination-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            border-color: var(--border-color);
+            background: var(--bg-light);
+        }
+
+        .pagination-icon {
+            font-weight: bold;
+        }
+
+        .page-info {
+            padding: 0 12px;
+            color: var(--text-light);
+            font-size: 14px;
+        }
+
+        :root.dark-mode .pagination-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        :root.dark-mode .pagination-btn:disabled {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        :root.dark-mode .filter-btn {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-light);
+        }
+
+        :root.dark-mode .filter-btn.active {
+            background: var(--primary-dark);
+            box-shadow: 0 0 0 2px rgba(76, 175, 80, 0.5);
+        }
+
+        :root.dark-mode .filter-btn:hover:not(.active) {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .filter-btn:hover:not(.active) {
+            background: rgba(0, 0, 0, 0.1);
+        }
+
+        .log-content {
+            height: 100%;
+            padding: 0;
+            margin-top: var(--spacing-md);
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 15px;
+            line-height: 1.6;
+            background: rgba(255, 255, 255, 0.7);
+            color: var(--text-color);
+            border-radius: var(--radius-sm);
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            scrollbar-width: thin;
+            scrollbar-color: rgba(0, 0, 0, 0.2) transparent;
+            position: relative;
+            will-change: transform;
+            contain: strict;
+            transform: translateZ(0);
+        }
+
+        .log-entry {
+            padding: 10px 14px;
+            margin-bottom: 4px;
+            background: rgba(255, 255, 255, 0.2);
+            border-left: 3px solid transparent;
+            transition: none;
+            will-change: transform;
+            contain: content;
+        }
+
+        :root.dark-mode .log-entry {
+            background: rgba(0, 0, 0, 0.2);
+        }
+
+        .log-entry:hover {
+            background: rgba(255, 255, 255, 0.4);
+            border-left-color: var(--primary-color);
+        }
+
+        :root.dark-mode .log-entry:hover {
+            background: rgba(0, 0, 0, 0.3);
+        }
+
+        .log-viewport {
+            height: 100%;
+            overflow-y: auto;
+        }
+
+        .log-scroll-content {
+            position: relative;
+        }
+
+        /* 虚拟滚动优化 */
+        .virtual-scroll {
+            will-change: transform;
+        }
+
+        .log-content::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .log-content::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .log-content::-webkit-scrollbar-thumb {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 4px;
+        }
+
+        .log-content::-webkit-scrollbar-thumb:hover {
+            background: rgba(0, 0, 0, 0.3);
+        }
+
+        :root.dark-mode .log-content {
+            background: rgba(30, 30, 30, 0.8);
+            border-color: rgba(255, 255, 255, 0.1);
+            scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+        }
+
+        :root.dark-mode .log-content::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        :root.dark-mode .log-content::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        /* 日间模式特定颜色 */
+        :root:not(.dark-mode) .timestamp {
+            color: #2E7D32;
+        }
+
+        :root:not(.dark-mode) .level-info {
+            color: #1565C0;
+        }
+
+        :root:not(.dark-mode) .level-error {
+            color: #C62828;
+        }
+
+        :root:not(.dark-mode) .level-warn {
+            color: #F57F17;
+        }
+
+        :root:not(.dark-mode) .level-debug {
+            color: #6D4C41;
+        }
+
+        :root:not(.dark-mode) .level-request {
+            color: #0277BD;
+        }
+
+        :root:not(.dark-mode) .level-update {
+            color: #00897B;
+        }
+
+        :root:not(.dark-mode) .level-download {
+            color: #6A1B9A;
+        }
+
+        :root:not(.dark-mode) .message {
+            color: var(--text-color);
+        }
+
+        :root:not(.dark-mode) .ip-address {
+            color: #2E7D32;
+        }
+
+        /* 夜间模式特定颜色 - 简化版 */
+        :root.dark-mode {
+            --timestamp-color: #6A9955;
+            --level-info: #569CD6;
+            --level-error: #F44747;
+            --level-warn: #FFCC00;
+            --level-debug: #CE9178;
+            --level-request: #9CDCFE;
+            --level-update: #4EC9B0;
+            --level-download: #C586C0;
+            --message-color: #D4D4D4;
+            --ip-address-color: #B5CEA8;
+        }
+
+        :root.dark-mode .timestamp {
+            color: var(--timestamp-color);
+        }
+
+        :root.dark-mode .level-info {
+            color: var(--level-info);
+        }
+
+        :root.dark-mode .level-error {
+            color: var(--level-error);
+        }
+
+        :root.dark-mode .level-warn {
+            color: var(--level-warn);
+        }
+
+        :root.dark-mode .level-debug {
+            color: var(--level-debug);
+        }
+
+        :root.dark-mode .level-request {
+            color: var(--level-request);
+        }
+
+        :root.dark-mode .level-update {
+            color: var(--level-update);
+        }
+
+        :root.dark-mode .level-download {
+            color: var(--level-download);
+        }
+
+        :root.dark-mode .message {
+            color: var(--message-color);
+        }
+
+        :root.dark-mode .ip-address {
+            color: var(--ip-address-color);
+        }
+
+        .empty-log {
+            text-align: center;
+            padding: 40px;
+            color: var(--text-muted);
+            font-style: italic;
+        }
+
+        .stats {
+            display: flex;
+            gap: 20px;
+            font-size: 15px;
+            color: var(--text-light);
+            font-weight: 500;
+        }
+
+        /* 遮罩层样式 - 无模糊效果 */
+        .overlay-mask {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: transparent;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        :root.dark-mode .overlay-mask {
+            background: rgba(0, 0, 0, 0.5);
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                margin: 10px;
+                height: calc(100vh - 20px);
+            }
+
+            .controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .search-box {
+                max-width: none;
+            }
+
+            .stats,
+            .filter-buttons {
+                justify-content: center;
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="overlay-mask"></div>
+
+    <div class="container">
+        <div class="header">
+            <div class="logo">
+                <img alt="EasyClick Logo" src="image/logo.png" style="width:40px;height:40px">
+            </div>
+            <div class="title" style="flex:1">
+                <h1>EasyClickIEC热更新系统日志</h1>
+                <div class="subtitle">实时监控系统运行状态和操作记录</div>
+            </div>
+            <button type="button" id="darkModeToggle" class="dark-mode-toggle" aria-label="切换夜间模式"
+                title="切换夜间模式"></button>
+        </div>
+
+        <div class="system-monitor">
+            <div class="system-stat">
+                <span class="stat-label">CPU:</span>
+                <span class="stat-value" id="cpuUsage">--%</span>
+            </div>
+            <div class="system-stat">
+                <span class="stat-label">内存:</span>
+                <span class="stat-value" id="memoryUsage">--MB</span>
+            </div>
+            <div class="system-stat">
+                <span class="stat-label">项目内存:</span>
+                <span class="stat-value" id="appMemory">--MB</span>
+            </div>
+            <div class="system-stat">
+                <span class="stat-label">磁盘:</span>
+                <span class="stat-value" id="diskUsage">--%</span>
+            </div>
+        </div>
+
+        <div class="controls">
+            <div class="filter-buttons">
+                <button class="filter-btn active" data-level="all">全部</button>
+                <button class="filter-btn" data-level="INFO">信息</button>
+                <button class="filter-btn" data-level="ERROR">错误</button>
+                <button class="filter-btn" data-level="WARN">警告</button>
+                <button class="filter-btn" data-level="REQUEST">请求</button>
+
+                <button class="filter-btn" data-level="UPDATE">更新</button>
+            </div>
+
+            <div class="search-container" style="display:inline-block; width:100%; max-width:350px;">
+                <span style="position:relative; display:inline-block; width:100%;">
+                    <input class="search-box" id="searchInput" placeholder="搜索日志内容..." type="text" style="width:100%; padding-right:28px; box-sizing:border-box;
+                              border:1px solid var(--border-color); border-radius:var(--radius-sm);
+                              background:var(--bg-light); color:var(--text-color);
+                              transition:border-color 0.3s ease, background 0.3s ease;">
+                    <button class="clear-search-btn" onclick="clearSearch()" style="position:absolute; right:6px; top:50%; transform:translateY(-50%);
+                              background:none; border:none; color:var(--text-light); font-size:18px;
+                              width:20px; height:20px; display:none; cursor:pointer;
+                              margin:0; padding:0; transition:color 0.3s ease;">×</button>
+                </span>
+            </div>
+
+            <div class="controls-group" style="display: flex; align-items: center; gap: 20px;">
+                <span id="logCount" class="page-info" style="margin-right: 10px;">共0条日志</span>
+
+                <div class="auto-refresh" style="display: flex; align-items: center; gap: 10px;">
+                    <label>
+                        <select id="autoRefresh"
+                            style="padding: 8px 12px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px;">
+                            <option value="10000">自动刷新 (10秒)</option>
+                            <option value="30000">自动刷新 (30秒)</option>
+                            <option value="60000">自动刷新 (1分钟)</option>
+                            <option value="0">不自动刷新</option>
+                        </select>
+                    </label>
+                    <button class="action-btn" onclick="refreshLogs(); event.preventDefault();">🔄 刷新</button>
+                    <button class="action-btn" onclick="clearLogs(); event.preventDefault();">🗑️ 清空</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="log-content" id="logContent">
+            <div class="empty-log">正在加载日志...</div>
+        </div>
+    </div>
+
+    <script>
+
+        let autoRefreshInterval = null;
+        let currentFilter = 'all';
+        let currentSearch = '';
+
+        document.addEventListener('DOMContentLoaded', function () {
+            loadLogs();
+            setupAutoRefresh();
+            setupFilterButtons();
+            setupSearch();
+            setupDarkMode();
+            startSystemMonitor();
+        });
+
+        let lastStatsUpdate = 0;
+        let cachedStats = null;
+
+        async function startSystemMonitor() {
+            updateSystemStats();
+            setInterval(updateSystemStats, 600000); // 调整为每10分钟更新一次
+        }
+
+        async function updateSystemStats() {
+            const now = Date.now();
+
+            // 使用缓存数据如果还在有效期内
+            if (cachedStats && now - lastStatsUpdate < 540000) { // 缓存有效期设为9分钟
+                updateStatsUI(cachedStats);
+                return;
+            }
+
+            try {
+                const stats = await fetchSystemStats();
+                cachedStats = stats;
+                lastStatsUpdate = now;
+                updateStatsUI(stats);
+            } catch (error) {
+                console.error('获取系统状态失败:', error);
+                // 使用最后一次成功的缓存数据
+                if (cachedStats) {
+                    updateStatsUI(cachedStats);
+                } else {
+                    // 回退到静态显示
+                    document.getElementById('cpuUsage').textContent = '--%';
+                    document.getElementById('memoryUsage').textContent = '--MB';
+                    document.getElementById('appMemory').textContent = '--MB';
+                    document.getElementById('diskUsage').textContent = '--%';
+                }
+            }
+        }
+
+        function updateStatsUI(stats) {
+            document.getElementById('cpuUsage').textContent =
+                `${Math.round(stats.cpu.usage * 100)}% (${stats.cpu.cores}核)`;
+
+            const totalMem = (stats.memory.total / 1024 / 1024).toFixed(1);
+            const usedMem = (stats.memory.used / 1024 / 1024).toFixed(1);
+            document.getElementById('memoryUsage').textContent =
+                `${usedMem}MB/${totalMem}MB (${Math.round(stats.memory.usage * 100)}%)`;
+
+            const appMem = (stats.appMemory / 1024 / 1024).toFixed(1);
+            document.getElementById('appMemory').textContent =
+                `${appMem}MB`;
+
+            document.getElementById('diskUsage').textContent =
+                `${Math.round(stats.disk.usage * 100)}% (${stats.disk.freeGB || '0GB'}可用)`;
+        }
+
+        async function fetchSystemStats() {
+            try {
+                const response = await fetch('/api/get/system-stats');
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || '获取系统状态失败');
+                }
+                return await response.json();
+            } catch (error) {
+                console.error('系统监控错误:', error.message);
+
+                // 显示错误信息
+                const systemMonitor = document.querySelector('.system-monitor');
+                if (systemMonitor) {
+                    systemMonitor.innerHTML = `
+                    <div style="color:var(--error-color); text-align:center; width:100%">
+                        ${error.message}
+                    </div>
+                `;
+                }
+
+                // 返回模拟数据保持UI正常
+                return {
+                    cpu: {
+                        usage: Math.random() * 0.5,
+                        cores: navigator.hardwareConcurrency || 4
+                    },
+                    memory: {
+                        total: 8 * 1024 * 1024 * 1024,
+                        used: 3 * 1024 * 1024 * 1024,
+                        usage: 0.375
+                    },
+                    appMemory: 200 * 1024 * 1024,
+                    disk: {
+                        usage: 0.65,
+                        free: 120
+                    }
+                };
+            }
+        }
+
+        function setupDarkMode() {
+            const toggle = document.getElementById('darkModeToggle');
+            const isDark = localStorage.getItem('darkMode') === 'true';
+
+            document.documentElement.classList.toggle('dark-mode', isDark);
+
+            toggle.addEventListener('click', () => {
+                const newMode = !document.documentElement.classList.contains('dark-mode');
+                document.documentElement.classList.toggle('dark-mode', newMode);
+                localStorage.setItem('darkMode', newMode);
+            }, { passive: true });
+
+            toggle.innerHTML = '';
+            toggle.title = '切换昼夜模式';
+        }
+
+
+
+        let totalLogs = 0;
+
+        function updateLogCount() {
+            const logCountElement = document.getElementById('logCount');
+            if (logCountElement) {
+                logCountElement.textContent = `共${totalLogs}条日志`;
+            }
+        }
+
+        let lastUpdateTime = Date.now();
+        let isPolling = false;
+
+        let lastLogId = null;
+
+        async function loadLogs(initialLoad = false) {
+
+
+
+            const url = `/api/get/log`;
+
+
+            if (!initialLoad) {
+                document.getElementById('logContent').innerHTML = '<div class="loading-indicator">⏳ 加载日志中...</div>';
+            }
+
+            try {
+                const response = await fetch(url, {
+                    headers: {
+                        'Accept': 'application/json'
+                    },
+                    cache: 'no-store'
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP错误: ${response.status}`);
+                }
+
+                const data = await response.json();
+
+                if (data.logs && data.logs.length > 0) {
+
+                    // 基本日志处理
+                    try {
+                        displayLogs(data.logs);
+                        totalLogs = data.total || data.logs.length;
+                        updateLogCount();
+                    } catch (error) {
+                        console.error('日志处理错误:', error);
+                    }
+
+                    displayLogs(data.logs);
+                    totalLogs = data.total || data.logs.length;
+                    updateLogCount();
+
+                    // 完整性校验
+                    if (data.checksum) {
+                        verifyLogChecksum(data.logs, data.checksum);
+                    }
+
+                } else {
+                    console.warn('No logs returned from API', data);
+                    document.getElementById('logContent').innerHTML = `
+                    <div class="empty-log">
+                        ⚠️ 没有获取到日志数据
+                        <div style="margin-top:10px; font-size:12px; color:var(--text-light)">
+                            筛选条件: ${currentFilter === 'all' ? '全部' : currentFilter}
+                        </div>
+                    </div>`;
+                }
+
+            } catch (error) {
+                console.error('日志加载错误:', error);
+                const errorMsg = error.message.includes('Failed to fetch')
+                    ? '网络连接失败，请检查网络后重试'
+                    : `加载日志失败: ${error.message}`;
+
+                document.getElementById('logContent').innerHTML = `
+                <div class="empty-log">
+                    ❌ ${errorMsg}
+                    <button onclick="loadLogs()" style="margin-top:10px;" class="btn btn-primary">
+                        重试
+                    </button>
+                </div>`;
+            }
+        }
+
+
+
+        function displayLogs(logEntries) {
+            const logContent = document.getElementById('logContent');
+            logContent.innerHTML = '<div class="loading-indicator">⏳ 加载日志中...</div>';
+
+            if (!logEntries || !Array.isArray(logEntries) || logEntries.length === 0) {
+                logContent.innerHTML = '<div class="empty-log">📝 没有日志数据</div>';
+                return;
+            }
+
+            // 保留搜索条件
+            // 不再自动清空搜索输入框
+
+            let visibleCount = 0;
+            let html = '';
+
+            logEntries.forEach(entry => {
+                try {
+                    // 增强兼容性处理
+                    if (typeof entry === 'string') {
+                        try {
+                            entry = JSON.parse(entry);
+                        } catch (e) {
+                            // 如果解析失败，尝试提取基本字段
+                            entry = {
+                                message: entry,
+                                timestamp: new Date().toISOString(),
+                                level: 'INFO'
+                            };
+                        }
+                    } else if (typeof entry !== 'object' || entry === null) {
+                        entry = {};
+                    }
+
+                    // 确保必要字段存在
+                    entry.timestamp = entry.timestamp || new Date().toISOString();
+                    entry.level = entry.level || 'INFO';
+                    entry.message = entry.message || '';
+
+                    const timestamp = entry.timestamp ? new Date(entry.timestamp).toLocaleString('zh-CN') : new Date().toISOString();
+                    // 标准化日志级别处理
+                    const level = entry.level || 'INFO';
+                    let normalizedLevel = level.toUpperCase(); // 确保统一大写
+                    if (normalizedLevel === 'WARNING') normalizedLevel = 'WARN';
+                    const levelClass = `level-${normalizedLevel.toLowerCase()}`;
+                    const message = entry.message || '';
+
+                    let entryHtml = `
+                <div class="log-entry">
+                    <span class="timestamp">${timestamp}</span>
+                    <span class="${levelClass}">[${normalizedLevel}]</span>
+                    <span class="message">${escapeHtml(message)}</span>
+            `;
+
+                    // 添加额外字段
+                    if (entry.clientIP) {
+                        entryHtml += ` <span class="ip-address">IP: ${entry.clientIP}</span>`;
+                    }
+                    if (entry.project) {
+                        entryHtml += ` <span style="color:#CE9178">项目: ${entry.project}</span>`;
+                    }
+                    if (entry.method && entry.path) {
+                        const is404 = entry.statusCode === 404;
+                        entryHtml += ` <span style="color:${is404 ? 'var(--error-color)' : '#9CDCFE'}">${entry.method} ${entry.path}</span>`;
+                    }
+                    if (entry.statusCode) {
+                        const isError = entry.statusCode >= 400;
+                        entryHtml += ` <span style="color:${isError ? 'var(--error-color)' : 'var(--success-color)'}">状态码: ${entry.statusCode}</span>`;
+                        if (isError) {
+                            entryHtml += ` <span style="color:var(--error-color)">错误</span>`;
+                        }
+                    }
+                    if (entry.durationMs !== null && entry.durationMs !== undefined) {
+                        entryHtml += ` <span style="color:#B5CEA8">耗时: ${entry.durationMs}ms</span>`;
+                    }
+
+                    entryHtml += `</div>`;
+
+                    if (applyFilters(entry)) {
+                        html += entryHtml;
+                        visibleCount++;
+                    }
+                } catch (e) {
+                    console.error('日志条目处理错误:', e);
+                    // 更友好的错误显示
+                    const errorHtml = `
+                <div class="log-entry">
+                    <span class="timestamp">${new Date().toISOString()}</span>
+                    <span class="level-error">[ERROR]</span>
+                    <span class="message">日志解析错误: ${escapeHtml(e.message)}</span>
+                    <span style="color:#CE9178">原始内容: ${escapeHtml(JSON.stringify(entry))}</span>
+                </div>
+            `;
+                    html += errorHtml;
+                    visibleCount++;
+                }
+            });
+
+            // 使用文档片段优化性能
+            const fragment = document.createDocumentFragment();
+            const tempDiv = document.createElement('div');
+            tempDiv.innerHTML = html || '<div class="empty-log">🔍 没有匹配的日志条目</div>';
+
+            while (tempDiv.firstChild) {
+                fragment.appendChild(tempDiv.firstChild);
+            }
+
+            logContent.innerHTML = '';
+            logContent.appendChild(fragment);
+            //updateStats(logEntries.length, visibleCount);
+
+            // 自动滚动到底部
+            if (visibleCount > 0) {
+                logContent.scrollTop = logContent.scrollHeight;
+            }
+        }
+
+
+
+        // 移除未使用的日志条目创建函数
+        // 相关逻辑已直接整合到displayLogs函数中
+
+        function applyFilters(entry) {
+            // 标准化日志级别
+            const entryLevel = entry.level ? entry.level.toUpperCase() : 'INFO';
+            const normalizedEntryLevel = entryLevel === 'WARNING' ? 'WARN' : entryLevel;
+
+            // 应用筛选
+            if (currentFilter !== 'all') {
+                const normalizedFilter = currentFilter === 'WARNING' ? 'WARN' : currentFilter;
+                if (normalizedEntryLevel !== normalizedFilter) {
+
+                    return false;
+                }
+            }
+
+            // 应用搜索
+            return applySearch(entry.message + (entry.clientIP || '') + (entry.project || ''));
+        }
+
+        function applySearch(text) {
+            if (!currentSearch) return true;
+            return text.toLowerCase().includes(currentSearch.toLowerCase());
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // 简化日志统计显示
+        const updateStats = (total) => {
+            document.getElementById('logCount').textContent = `共${total}条日志`;
+        };
+
+        function setupAutoRefresh() {
+            const select = document.getElementById('autoRefresh');
+
+            // 从localStorage恢复用户选择
+            const savedInterval = localStorage.getItem('autoRefreshInterval');
+            if (savedInterval) {
+                select.value = savedInterval;
+                if (savedInterval > 0) {
+                    startAutoRefresh(parseInt(savedInterval));
+                }
+            } else {
+                select.value = '0'; // 默认不自动刷新
+            }
+
+            select.addEventListener('change', function () {
+                const interval = parseInt(this.value);
+                localStorage.setItem('autoRefreshInterval', interval);
+                if (interval > 0) {
+                    startAutoRefresh(interval);
+                } else {
+                    stopAutoRefresh();
+                }
+            });
+        }
+
+        function startAutoRefresh(interval = 5000) {
+            stopAutoRefresh();
+            if (interval > 0) {
+                autoRefreshInterval = setInterval(loadLogs, interval);
+            }
+        }
+
+        function stopAutoRefresh() {
+            if (autoRefreshInterval) {
+                clearInterval(autoRefreshInterval);
+                autoRefreshInterval = null;
+            }
+        }
+
+        function setupFilterButtons() {
+            const buttons = document.querySelectorAll('.filter-btn');
+            const handleClick = (btn) => {
+                buttons.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentFilter = btn.dataset.level;
+                loadLogs();
+            };
+
+            buttons.forEach(btn => btn.addEventListener('click', () => handleClick(btn)));
+        }
+
+        function setupSearch() {
+            const searchInput = document.getElementById('searchInput');
+            const clearBtn = document.querySelector('.clear-search-btn');
+            let searchTimeout = null;
+
+            const handleSearch = () => {
+                clearTimeout(searchTimeout);
+                searchTimeout = setTimeout(() => {
+                    currentSearch = searchInput.value.trim();
+                    loadLogs();
+                }, 300);
+
+                // 显示/隐藏清除按钮
+                const clearBtn = document.querySelector('.clear-search-btn');
+                clearBtn.style.display = searchInput.value.trim() ? 'block' : 'none';
+            };
+
+            // 初始化检查
+            handleSearch();
+
+            // 初始化检查
+            handleSearch();
+
+            // 防止事件冒泡
+            clearBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                clearSearch();
+            });
+
+            searchInput.addEventListener('input', handleSearch);
+            searchInput.addEventListener('focus', handleSearch);
+            searchInput.addEventListener('click', (e) => e.stopPropagation());
+
+            // 初始状态检查
+            handleSearch();
+
+            // 确保按钮不会被输入框覆盖
+            clearBtn.style.pointerEvents = 'auto';
+        }
+
+        function refreshLogs() {
+            loadLogs();
+        }
+
+        function clearSearch() {
+            document.getElementById('searchInput').value = '';
+            currentSearch = '';
+            loadLogs();
+        }
+
+        function clearLogs() {
+            if (confirm('⚠️ 确定要清空所有日志吗？此操作不可撤销！')) {
+                fetch('/api/clear/log', { method: 'DELETE' })
+                    .then(response => {
+                        if (response.ok) {
+                            loadLogs();
+                        } else {
+                            alert('清空日志失败');
+                        }
+                    })
+                    .catch(error => {
+                        alert('清空日志失败: ' + error.message);
+                    });
+            }
+        }
+
+        document.addEventListener('keydown', function (e) {
+            if (e.ctrlKey || e.metaKey) {
+                switch (e.key) {
+                    case 'r':
+                        e.preventDefault();
+                        refreshLogs();
+                        break;
+                    case 'f':
+                        e.preventDefault();
+                        document.getElementById('searchInput').focus();
+                        break;
+                }
+            }
+        });
+
+        // 移除分页相关函数
+
+    </script>
+</body>
+
+</html>

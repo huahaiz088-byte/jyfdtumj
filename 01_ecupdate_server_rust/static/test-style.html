@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>玻璃效果测试</title>
+    <style>
+      body {
+        background: #f5f5f5;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        margin: 0;
+      }
+      .dark body {
+        background: #000;
+      }
+      .glass-container {
+        width: 80%;
+        min-height: calc(100vh - 120px);
+        margin: 0 auto;
+        padding: 30px;
+        border-radius: 16px;
+        transition: all 0.3s;
+      }
+      .day-mode {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        box-shadow: 0 8px 32px rgba(31, 38, 135, 0.1);
+      }
+      .night-mode {
+        background: rgba(0, 0, 0, 0.25);
+        border: 1px solid rgba(0, 0, 0, 0.3);
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+      }
+      .glass h3 {
+        margin: 0;
+        font-family: 'Helvetica Neue', sans-serif;
+        font-weight: 500;
+      }
+      .white-glass h3 {
+        color: white;
+        text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+      }
+      .black-glass h3 {
+        color: black;
+        text-shadow: 0 2px 4px rgba(255, 255, 255, 0.3);
+      }
+      .glass:hover {
+        transform: translateY(-10px) scale(1.03);
+      }
+    </style>
+</head>
+<body>
+    <div class="glass-container day-mode" id="mainContainer">
+        <h1>内容区域</h1>
+        <p>这是一个玻璃效果容器</p>
+        <button id="toggleMode">切换日/夜模式</button>
+    </div>
+
+    <script>
+      const toggleBtn = document.getElementById('toggleMode');
+      const container = document.getElementById('mainContainer');
+      
+      toggleBtn.addEventListener('click', function() {
+        container.classList.toggle('day-mode');
+        container.classList.toggle('night-mode');
+      });
+    </script>
+</body>
+</html>

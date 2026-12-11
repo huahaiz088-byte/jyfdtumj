@@ -1,0 +1,1521 @@
+<!DOCTYPE html>
+<!--
+ * EasyClick 项目热更新系统 - 版本管理模块 [RUST重构版]
+ *
+ * @author 老鬼 <1156346325@qq.com>
+ * @version 2.0.0 [RUST重构版]
+ * @license MIT
+ * @copyright (c) 2025 EasyClick Team
+ * @description EasyClick项目热更新系统的版本管理界面
+ *  - 管理项目版本
+ *  - 支持版本回滚
+ *  - 清理旧版本
+ *  - 项目状态管理
+ * @repository https://gitee.com/Mr_laogui/EasyClickupdateIecRust
+ * @last-modified 2025-10-10
+ *
+ * 本项目遵循MIT开源协议，您可以自由使用、修改和分发本代码，但请保留上述版权信息。
+ -->
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EasyClick 项目IEC热更新版本管理系统</title>
+    <link rel="icon" href="/static/image/logo.png">
+    <link rel="preload" href="/static/image/bg.png" as="image">
+    <style>
+        :root {
+            --primary-color: #64B5F6; /* 更浅的蓝色 */
+            --primary-dark: #42A5F5; /* 中等蓝色 */
+            --primary-light: #90CAF9; /* 更浅的蓝色 */
+            --secondary-color: #34A853; /* 绿色作为次要颜色 */
+            --text-color: #333;
+            --text-light: #666;
+            --text-muted: #888;
+            --bg-color: #f9f9f9;
+            --bg-light: #f8f9fa;
+            --border-color: #ddd;
+            --border-focus: #4CAF50;
+            --error-color: #ff4444;
+            --success-color: #3c763d;
+            --success-bg: #dff0d8;
+            --error-bg: #f2dede;
+            --shadow-sm: 0 2px 4px rgba(0,0,0,0.1);
+            --shadow-md: 0 4px 8px rgba(0,0,0,0.12);
+            --radius-sm: 4px;
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --spacing-xs: 4px;
+            --spacing-sm: 8px;
+            --spacing-md: 12px;
+            --spacing-lg: 16px;
+            --spacing-xl: 24px;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+            margin: 0;
+            padding: var(--spacing-lg);
+            background: 
+                url('/static/image/bg.png') center/cover no-repeat fixed,
+                rgba(255, 255, 255, 0.05);
+            min-height: 100vh;
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 1200px;
+            margin: 16px auto;
+            background: rgba(255, 255, 255, 0.25);
+            padding: var(--spacing-lg);
+            border-radius: var(--radius-md);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+            box-sizing: border-box;
+            margin-bottom: 2px;
+            min-height: calc(100vh - 130px); /* 几乎接触页脚 */
+            max-height: calc(100vh - 130px);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        
+        /* 页脚样式 - 与upload页面完全一致 */
+        .footer {
+            position: relative;
+            margin-top: auto;
+            padding: 12px 0;
+            text-align: center;
+            font-size: 12px;
+            color: var(--text-muted);
+            background: rgba(255,255,255,0.8);
+            border-top: 1px solid var(--border-color);
+        }
+        
+        /* 确保表格区域自适应 */
+        #versions-table {
+            height: auto;
+            max-height: none;
+        }
+
+        #versions-table {
+            height: calc(100vh - 41px); /* 微调表格高度 */
+            max-height: calc(100vh - 410px);
+            overflow-y: auto;
+            display: block;
+            scroll-behavior: smooth;
+            background: rgba(255, 255, 255, 0.25);
+            will-change: transform;
+            contain: strict;
+        }
+
+        #versions-table thead {
+            position: sticky;
+            top: 0;
+            background: rgba(255, 255, 255, 0.3);
+            z-index: 1;
+        }
+
+        :root.dark-mode #versions-table {
+            background: rgba(0, 0, 0, 0.3);
+        }
+
+        :root.dark-mode #versions-table thead {
+            background: rgba(0, 0, 0, 0.35);
+        }
+
+        /* 滚动条样式 */
+        #versions-table::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        #versions-table::-webkit-scrollbar-track {
+            background: rgba(0,0,0,0.05);
+            border-radius: 4px;
+        }
+
+        #versions-table::-webkit-scrollbar-thumb {
+            background: rgba(0,0,0,0.2);
+            border-radius: 4px;
+        }
+
+        #versions-table::-webkit-scrollbar-thumb:hover {
+            background: rgba(0,0,0,0.3);
+        }
+
+        :root.dark-mode #versions-table::-webkit-scrollbar-track {
+            background: rgba(255,255,255,0.05);
+        }
+
+        :root.dark-mode #versions-table::-webkit-scrollbar-thumb {
+            background: rgba(255,255,255,0.2);
+        }
+
+        :root.dark-mode #versions-table::-webkit-scrollbar-thumb:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        body {
+            overflow: hidden;
+        }
+
+        :root.dark-mode {
+            --primary-color: #4285F4;
+            --primary-dark: #3367d6;
+            --primary-light: #8ab4f8;
+            --secondary-color: #34A853;
+            --text-color: #f0f0f0;
+            --text-light: #e8e8e8;
+            --text-muted: #c0c0c0;
+            --bg-color: transparent;
+            --bg-light: rgba(10, 10, 10, 0.3);
+            --border-color: #333;
+            --border-focus: #4285F4;
+            --error-color: #ff4444;
+            --success-color: #34A853;
+            --success-bg: #1e3b1e;
+            --error-bg: #3b1e1e;
+        }
+
+        :root.dark-mode body {
+            position: relative;
+        }
+        :root.dark-mode body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        :root.dark-mode .container {
+            background: rgba(15, 15, 15, 0.25);
+            border-color: rgba(255, 255, 255, 0.15);
+        }
+        h1 {
+            margin: 0;
+            font-size: 24px;
+            font-weight: 600;
+            color: var(--text-color);
+            padding-bottom: var(--spacing-sm);
+            margin-bottom: var(--spacing-md);
+        }
+
+        :root.dark-mode h1 {
+            color: white;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: var(--spacing-lg);
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: var(--radius-sm);
+            overflow: hidden;
+            box-shadow: var(--shadow-sm);
+        }
+
+        th, td {
+            padding: 8px 12px;
+            text-align: center;
+            border-bottom: 1px solid var(--border-color);
+            line-height: 1.4;
+        }
+        
+        td:first-child, th:first-child {
+            text-align: left;
+        }
+        
+        td:nth-child(3) {
+            text-align: left;
+            padding-left: var(--spacing-lg);
+            padding-right: var(--spacing-lg);
+        }
+
+        th {
+            background-color: rgba(0,0,0,0.05);
+            font-weight: 600;
+            color: var(--text-color);
+        }
+
+        :root.dark-mode th {
+            background-color: rgba(255,255,255,0.05);
+        }
+        .btn {
+            all: unset;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 8px 16px;
+            margin-right: var(--spacing-sm);
+            cursor: pointer;
+            border-radius: var(--radius-sm);
+            font-weight: 500;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+            box-shadow: var(--shadow-sm);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.2);
+            will-change: transform, opacity;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(135deg, var(--primary-dark), #1a56b2);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+        }
+
+        :root.dark-mode .btn-primary {
+            background: linear-gradient(135deg, var(--primary-dark), #1a56b2);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, var(--secondary-color), #3367d6);
+        }
+
+        .btn-secondary:hover {
+            background: linear-gradient(135deg, #3367d6, #1a56b2);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+        }
+
+        :root.dark-mode .btn-secondary {
+            background: linear-gradient(135deg, #1a56b2, #0d47a1);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, var(--error-color), #cc0000);
+        }
+
+        .btn-danger:hover {
+            background: linear-gradient(135deg, #cc0000, #990000);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+        }
+
+        :root.dark-mode .btn-danger {
+            background: linear-gradient(135deg, #b71c1c, #7f0000);
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, #FF9800, #F57C00);
+        }
+
+        .btn-warning:hover {
+            background: linear-gradient(135deg, #F57C00, #E65100);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+        }
+
+        :root.dark-mode .btn-warning {
+            background: linear-gradient(135deg, #F57C00, #E65100);
+        }
+
+        /* 夜间模式按钮样式 - 合并优化 */
+        :root.dark-mode .btn-primary {
+            background: linear-gradient(135deg, var(--primary-dark), #90CAF9);
+            border-color: rgba(255,255,255,0.3);
+        }
+        :root.dark-mode .btn-primary:hover,
+        :root.dark-mode .btn-secondary {
+            background: linear-gradient(135deg, #90CAF9, #64B5F6);
+        }
+        :root.dark-mode .btn-secondary:hover {
+            background: linear-gradient(135deg, #64B5F6, #42A5F5);
+        }
+
+
+
+        .active-version {
+            background-color: rgba(66, 133, 244, 0.1);
+        }
+
+        :root.dark-mode .active-version {
+            background-color: rgba(66, 133, 244, 0.2);
+        }
+
+        /* 开关样式 */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 24px;
+        }
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: var(--error-color);
+            transition: background-color .4s ease, transform .4s ease;
+            border-radius: 24px;
+        }
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        input:checked + .slider {
+            background-color: var(--primary-color);
+        }
+        input:checked + .slider:before {
+            transform: translateX(26px);
+        }
+        .status-text {
+            font-size: 14px;
+            color: var(--text-color);
+        }
+        :root.dark-mode .status-text {
+            color: var(--text-light);
+        }
+        /* 错误对话框样式 */
+        .error-dialog {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: var(--error-bg);
+            border-left: 5px solid var(--error-color);
+            color: var(--error-color);
+            max-width: 500px;
+            padding: var(--spacing-xl);
+            border-radius: var(--radius-md);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+            z-index: 1002;
+            display: none;
+        }
+        .error-dialog h3 {
+            margin-top: 0;
+            color: var(--error-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .error-dialog .close-btn {
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 24px;
+            line-height: 1;
+        }
+        .error-dialog .error-actions {
+            text-align: right;
+            margin-top: var(--spacing-lg);
+        }
+        .error-dialog .error-ok {
+            padding: 8px 16px;
+            background: var(--error-color);
+            color: white;
+            border: none;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+        }
+
+        /* 弹窗样式 - 与upload页面完全一致 */
+        .modal {
+            position: fixed;
+            inset: 0;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1001;
+            background-color: rgba(0,0,0,0.7);
+        }
+
+        .modal-content {
+            width: 90%;
+            max-width: 500px;
+            padding: var(--spacing-xl);
+            background-color: var(--bg-color);
+            border-radius: var(--radius-md);
+            border: 2px solid rgba(255,255,255,0.1);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+        }
+
+        :root.dark-mode .modal-content {
+            background-color: #1a1a1a;
+            color: #f0f0f0;
+            border-color: rgba(255,255,255,0.15);
+        }
+
+        .modal-content h3 {
+            margin-top: 0;
+            margin-bottom: var(--spacing-md);
+            color: var(--text-color);
+        }
+
+        .modal-content p {
+            margin: 15px 0;
+            color: var(--text-color);
+        }
+
+        .modal-details {
+            background: var(--bg-light);
+            padding: 10px;
+            border-radius: var(--radius-sm);
+            margin: 10px 0;
+            font-size: 14px;
+            color: var(--text-light);
+        }
+
+        .confirm-buttons {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: var(--spacing-lg);
+            gap: var(--spacing-sm);
+        }
+
+        .confirm-btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            font-size: 14px;
+            letter-spacing: 0.5px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        }
+
+        #confirmYes {
+            background: linear-gradient(135deg, var(--primary-color), #4a90e2);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        #confirmNo {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a52);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        #confirmYes:hover {
+            background: linear-gradient(135deg, var(--primary-dark), #3a7bc8);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(74, 144, 226, 0.3);
+        }
+
+        #confirmNo:hover {
+            background: linear-gradient(135deg, #ff5252, #e53935);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(255, 107, 107, 0.3);
+        }
+
+        /* 操作类型样式 */
+        .operation-type-rollback #confirmYes {
+            background: linear-gradient(135deg, #FF9800, #F57C00);
+        }
+        .operation-type-cleanup #confirmYes {
+            background: linear-gradient(135deg, #2196F3, #1976D2);
+        }
+        .operation-type-success #confirmYes {
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
+        }
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            display: none;
+        }
+        .badge-current {
+            display: inline-flex;
+            align-items: center;
+            background-color: var(--primary-color);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 12px;
+            margin-right: var(--spacing-sm);
+            box-shadow: var(--shadow-sm);
+        }
+
+        :root.dark-mode .badge-current {
+            background-color: var(--primary-dark);
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: var(--spacing-md);
+            padding-bottom: var(--spacing-sm);
+            border-bottom: 1px solid var(--border-color);
+            position: relative;
+        }
+
+        .dark-mode-toggle {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            cursor: pointer;
+            position: relative;
+            z-index: 1000;
+            background:
+                    linear-gradient(90deg,
+                    #f0f0f0 0%,
+                    #f0f0f0 50%,
+                    #000000 50%,
+                    #000000 100%);
+            transition: transform 0.2s ease;
+            border: 1px solid var(--border-color);
+        }
+
+        :root.dark-mode .dark-mode-toggle {
+            background:
+                    linear-gradient(90deg,
+                    #000000 0%,
+                    #000000 50%,
+                    #ffffff 50%,
+                    #ffffff 100%);
+        }
+
+        .dark-mode-toggle:hover {
+            transform: scale(1.1);
+        }
+
+        .project-management {
+            display: flex;
+            gap: 16px;
+            margin: var(--spacing-md) 0;
+            padding: var(--spacing-md);
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-color);
+        }
+
+        :root.dark-mode .project-management {
+            background: rgba(0, 0, 0, 0.35);
+            border-color: rgba(255, 255, 255, 0.15);
+        }
+
+        /* 搜索输入框夜间模式适配 */
+        :root.dark-mode #search-input {
+            background-color: rgba(0, 0, 0, 0.3);
+            color: var(--text-light);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        /* 下拉选择框夜间模式适配 */
+        :root.dark-mode #project-select {
+            background-color: rgba(0, 0, 0, 0.3);
+            color: var(--text-light);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        /* 表格行悬停效果 */
+        #versions-table tbody tr:hover {
+            background-color: rgba(0, 0, 0, 0.05);
+        }
+        
+        /* 表格行悬停效果夜间模式适配 */
+        :root.dark-mode #versions-table tbody tr:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+
+        /* 工具栏背景夜间模式适配 */
+        :root.dark-mode .toolbar {
+            background: rgba(0, 0, 0, 0.35) !important;
+            border-color: rgba(255, 255, 255, 0.15) !important;
+        }
+
+        /* Logo日夜间模式适配 - 统一使用反色方案 */
+        .header .logo {
+            display: inline-block;
+            vertical-align: middle;
+            margin-right: 10px;
+        }
+        .header .logo-image {
+            transition: filter 0.3s ease;
+            filter: brightness(0.9) contrast(1.1);
+            will-change: filter;
+        }
+        :root.dark-mode .header .logo-image {
+            filter: brightness(0) invert(1) !important;
+        }
+    </style>
+</head>
+<body>
+    <!-- 错误对话框 -->
+    <div id="error-dialog" class="error-dialog">
+        <h3>
+            <span id="error-title">错误</span>
+            <span class="close-btn" onclick="document.getElementById('error-dialog').style.display='none'">×</span>
+        </h3>
+        <p id="error-message"></p>
+        <div id="error-solution"></div>
+        <div class="error-actions">
+            <button class="error-ok" onclick="hideErrorDialog()">确定</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="header">
+            <h1>
+                <div class="logo">
+                    <img src="/static/image/logo.png" alt="EasyClick" style="width:40px;height:40px" class="logo-image">
+                </div>
+                EasyClick 项目IEC热更新版本管理系统
+            </h1>
+            <button id="darkModeToggle" class="dark-mode-toggle" aria-label="切换夜间模式" title="切换夜间模式"></button>
+        </div>
+        <div id="app">
+            <!-- 工具栏区域 -->
+            <div class="toolbar" style="display:flex; gap:16px; align-items:center; margin-bottom:var(--spacing-md); 
+                padding: var(--spacing-md); background: var(--bg-light); border-radius: var(--radius-sm);">
+                <div style="display:flex; align-items:center; gap:8px; flex: 1 1 30%; min-width: 300px;">
+                    <label for="project-select" style="font-weight:500; white-space: nowrap;">项目：</label>
+                    <select id="project-select" style="padding:8px 12px; border-radius:var(--radius-sm); border:1px solid var(--border-color); width: 100%;">
+                        <!-- 项目选项将通过JavaScript动态添加 -->
+                    </select>
+                </div>
+                
+                <div style="display:flex; align-items:center; gap:8px; flex: 2 1 70%;">
+                    <input type="text" id="search-input" placeholder="输入搜索内容" 
+                           style="padding:8px 12px; border-radius:var(--radius-sm); border:1px solid var(--border-color); flex-grow:1; min-width: 150px;">
+                    <div style="display:flex; gap:8px; flex-wrap: nowrap;">
+                        <button id="search-name-btn" class="btn btn-primary search-btn" title="按项目名称搜索" style="white-space: nowrap;">项目搜索</button>
+                        <button id="search-version-btn" class="btn btn-primary search-btn" title="按版本号搜索" style="white-space: nowrap;">版本搜索</button>
+                        <button id="search-log-btn" class="btn btn-primary search-btn" title="按变更说明搜索" style="white-space: nowrap;">变更搜索</button>
+                        <button id="upload-project-btn" class="btn btn-primary" title="上传新项目" onclick="window.location.href='/upload'" 
+                        style="white-space: nowrap;">
+                        上传项目
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 项目管理功能区 -->
+            <div class="project-management">
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <span style="font-weight:500;">项目状态：</span>
+                    <span class="status-text" style="margin-right:8px;">已启用</span>
+                    <label class="switch" style="margin-right:12px;">
+                        <input type="checkbox" id="project-status" checked>
+                        <span class="slider"></span>
+                    </label>
+                    <span style="margin-left:16px; color:var(--text-muted);">
+                        <span style="font-weight:500;">运行时长：</span>
+                        <span id="project-uptime">--</span>
+                    </span>
+                </div>
+                
+                <div style="display:flex; gap:8px;">
+                    <button id="cleanup-btn" class="btn btn-primary" title="清理旧版本(保留最新3个)">清理旧版本</button>
+                    <button id="delete-project-btn" class="btn btn-danger" title="删除整个项目(不可恢复)">删除项目</button>
+                </div>
+            </div>
+            
+            <!-- 版本表格区域 -->
+            <table id="versions-table">
+                <thead>
+                    <tr>
+                        <th>版本号</th>
+                        <th>上传时间</th>
+                        <th>变更说明</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+   <!-- 页脚 - 与upload页面完全一致 -->
+    <div class="footer" style="
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        padding: 8px 0;
+        text-align: center;
+        font-size: 11px;
+        color: var(--text-color);
+        border-top: 1px solid var(--border-color);
+        z-index: 5;
+        background: transparent !important;
+    ">
+        <div class="friend-links" style="margin-bottom: 8px;">
+            <span class="friend-links-title">友情链接：</span>
+            <a href="https://ieasyclick.com" target="_blank" class="friend-link">EasyClick官网</a>
+            <a href="https://home.laoguicom.top" target="_blank" class="friend-link">老鬼编程学院</a>
+            <a href="http://laoleng.vip" target="_blank" class="friend-link">老冷编程学院</a>
+        </div>
+        <p>© 2025 <a href="https://gitee.com/Mr_laogui/EasyClickupdateIEC" target="_blank" class="friend-link">老鬼开源 EasyClick 热更新系统</a> - 版权所有</p>
+    </div>
+    <script>
+        // 主初始化函数
+        function initVersionManager() {
+            // 加载项目列表
+            fetch('/api/get/projects')
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('获取项目列表失败');
+                    }
+                    return response.json();
+                })
+                .then(projects => {
+                    const app = document.getElementById('app');
+                    const projectSelect = document.getElementById('project-select');
+                    
+                    // 清空现有选项
+                    projectSelect.innerHTML = '';
+                    
+                    if (!projects || projects.length === 0) {
+                        // 恢复原有的无项目处理UI
+                        app.innerHTML = `
+                            <div style="text-align:center; padding:40px; background:rgba(255,255,255,0.2); border-radius:12px;">
+                                <h3><i class="icon-info-circle"></i> 没有找到项目</h3>
+                                <p style="margin:20px 0; color:var(--text-muted);">系统检测到您尚未创建任何项目</p>
+                                <div style="display:flex; justify-content:center; gap:16px; margin-top:24px;">
+                                    <button class="btn btn-primary" onclick="window.location.href='/upload'" 
+                                        style="padding:12px 24px; font-size:16px;">
+                                        <i class="icon-upload"></i> 上传项目
+                                    </button>
+                                    <button class="btn btn-secondary" onclick="showCreateProjectGuide()" 
+                                        style="padding:12px 24px; font-size:16px;">
+                                        <i class="icon-help-circle"></i> 创建指南
+                                    </button>
+                                </div>
+                            </div>
+                        `;
+                        return;
+                    }
+
+                    // 添加项目选项
+                    projects.forEach(p => {
+                        const option = document.createElement('option');
+                        option.value = p;
+                        option.textContent = p;
+                        projectSelect.appendChild(option);
+                    });
+
+                    // 加载第一个项目的版本数据
+                    loadVersions(projects[0]);
+
+                    // 设置事件监听器
+                    setupEventListeners();
+                })
+                .catch(error => {
+                    console.error('加载项目列表失败:', error);
+                    document.getElementById('app').innerHTML = `
+                        <div style="text-align:center; padding:40px; background:rgba(255,0,0,0.1); border-radius:12px;">
+                            <h3 style="color:var(--error-color)"><i class="icon-alert-triangle"></i> 加载失败</h3>
+                            <p style="margin:20px 0; color:var(--text-muted);">${error.message || '服务器连接异常'}</p>
+                            <div style="display:flex; justify-content:center; gap:16px; margin-top:24px;">
+                                <button class="btn btn-primary" onclick="location.reload()" 
+                                    style="padding:12px 24px; font-size:16px;">
+                                    <i class="icon-refresh-cw"></i> 重试
+                                </button>
+                                <button class="btn btn-secondary" onclick="showTroubleshooting()" 
+                                    style="padding:12px 24px; font-size:16px;">
+                                    <i class="icon-settings"></i> 故障排查
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                });
+
+            // 恢复原有的帮助函数
+            window.showCreateProjectGuide = function() {
+                showOperationDialog({
+                    type: 'info',
+                    title: '项目创建指南',
+                    message: '如何创建您的第一个项目',
+                    details: `
+                        1. 准备您的IEC项目文件<br>
+                        2. 点击"上传项目"按钮<br>
+                        3. 选择项目文件并填写版本信息<br>
+                        4. 等待上传完成即可使用
+                    `
+                });
+            };
+
+            window.showTroubleshooting = function() {
+                showOperationDialog({
+                    type: 'info',
+                    title: '故障排查',
+                    message: '常见问题解决方法',
+                    details: `
+                        1. 检查网络连接是否正常<br>
+                        2. 确保服务端正在运行<br>
+                        3. 查看浏览器控制台错误日志<br>
+                        4. 联系管理员获取支持
+                    `
+                });
+            };
+        }
+
+        // 设置所有事件监听器
+        function setupEventListeners() {
+            // 项目选择变化事件
+            document.getElementById('project-select').addEventListener('change', function() {
+                const project = this.value;
+                loadVersions(project);
+            });
+
+            // 项目状态切换
+            document.getElementById('project-status').addEventListener('change', function() {
+                const project = document.getElementById('project-select').value;
+                const isActive = this.checked;
+                const currentStatus = document.querySelector('.status-text').textContent;
+                
+                // 如果是禁用操作，显示确认对话框
+                if (!isActive && currentStatus === '已启用') {
+                    showOperationDialog({
+                        type: 'disable',
+                        title: '禁用项目',
+                        message: `确定要禁用项目 ${project} 吗？`,
+                        details: '禁用后该项目的所有功能将不可用'
+                    }).then(confirmed => {
+                        if (confirmed) {
+                            updateProjectStatus(project, isActive, this);
+                        } else {
+                            this.checked = true; // 取消操作，恢复开关状态
+                        }
+                    });
+                } else {
+                    // 启用操作直接提交
+                    updateProjectStatus(project, isActive, this);
+                }
+            });
+
+            // 更新项目状态函数
+            function updateProjectStatus(project, isActive, checkboxElement) {
+                fetch(`/api/project/status?project=${encodeURIComponent(project)}&status=${isActive}`, {
+                    method: 'PUT'
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        document.querySelector('.status-text').textContent = isActive ? '已启用' : '已禁用';
+                        // 刷新版本列表
+                        loadVersions(project);
+                    } else {
+                        checkboxElement.checked = !isActive;
+                        showError({
+                            title: '操作失败',
+                            message: data.error || '状态更新失败'
+                        });
+                    }
+                })
+                .catch(error => {
+                    console.error('状态切换错误:', error);
+                    checkboxElement.checked = !isActive;
+                    showError({
+                        title: '请求失败',
+                        message: '无法更新项目状态'
+                    });
+                });
+            }
+
+            // 搜索按钮事件
+            document.getElementById('search-name-btn').addEventListener('click', handleProjectSearch);
+            document.getElementById('search-version-btn').addEventListener('click', handleVersionSearch);
+            document.getElementById('search-log-btn').addEventListener('click', handleLogSearch);
+
+            // 输入框事件
+            document.getElementById('search-input').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    handleProjectSearch();
+                }
+            });
+            document.getElementById('search-input').addEventListener('input', function() {
+                if (this.value.trim() === '') {
+                    const project = document.getElementById('project-select').value;
+                    loadVersions(project);
+                }
+            });
+
+            // 清理旧版本按钮
+            document.getElementById('cleanup-btn').addEventListener('click', handleCleanup);
+
+            // 删除项目按钮
+            document.getElementById('delete-project-btn').addEventListener('click', handleDeleteProject);
+        }
+
+        // 项目搜索处理
+        function handleProjectSearch() {
+            const keyword = document.getElementById('search-input').value.trim().toLowerCase();
+            if (!keyword) return;
+            
+            const options = document.getElementById('project-select').options;
+            const matches = [];
+            
+            for (let i = 0; i < options.length; i++) {
+                if (options[i].text.toLowerCase().includes(keyword)) {
+                    matches.push(options[i]);
+                }
+            }
+            
+            if (matches.length === 1) {
+                matches[0].selected = true;
+                loadVersions(matches[0].value);
+            } else if (matches.length > 1) {
+                showOperationDialog({
+                    type: 'select',
+                    title: '选择项目',
+                    message: `找到${matches.length}个匹配项目`,
+                    details: matches.map(m => m.text).join('<br>')
+                });
+            } else {
+                showError({
+                    title: '未找到项目',
+                    message: `没有找到包含"${keyword}"的项目`
+                });
+            }
+        }
+
+        // 版本搜索处理
+        function handleVersionSearch() {
+            const version = document.getElementById('search-input').value.trim();
+            if (!version) {
+                showError({
+                    title: '搜索失败',
+                    message: '请输入要搜索的版本号'
+                });
+                return;
+            }
+            
+            const project = document.getElementById('project-select').value;
+            const versions = Array.from(document.querySelectorAll('#versions-table tbody tr'));
+            
+            let found = false;
+            versions.forEach(row => {
+                const versionCell = row.cells[0];
+                if (versionCell.textContent.includes(version)) {
+                    row.style.display = '';
+                    versionCell.style.backgroundColor = 'rgba(255, 255, 0, 0.3)';
+                    setTimeout(() => versionCell.style.backgroundColor = '', 3000);
+                    found = true;
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+            
+            if (!found) {
+                showError({
+                    title: '未找到版本', 
+                    message: `项目 ${project} 中没有找到版本 ${version}`
+                });
+            }
+        }
+
+        // 变更搜索处理
+        function handleLogSearch() {
+            const keyword = document.getElementById('search-input').value.trim().toLowerCase();
+            if (!keyword) {
+                showError({
+                    title: '搜索失败',
+                    message: '请输入要搜索的关键词'
+                });
+                return;
+            }
+            
+            const project = document.getElementById('project-select').value;
+            const versions = Array.from(document.querySelectorAll('#versions-table tbody tr'));
+            
+            let found = false;
+            versions.forEach(row => {
+                const msgCell = row.cells[2];
+                if (msgCell.textContent.toLowerCase().includes(keyword)) {
+                    row.style.display = '';
+                    msgCell.style.backgroundColor = 'rgba(255, 255, 0, 0.3)';
+                    setTimeout(() => msgCell.style.backgroundColor = '', 3000);
+                    found = true;
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+            
+            if (!found) {
+                showError({
+                    title: '未找到变更',
+                    message: `项目 ${project} 中没有找到包含"${keyword}"的变更说明`
+                });
+            }
+        }
+
+        // 清理旧版本处理
+        function handleCleanup() {
+            const project = document.getElementById('project-select').value;
+            showOperationDialog({
+                type: 'cleanup',
+                title: '清理旧版本',
+                message: `确定要清理项目 ${project} 的旧版本吗？`,
+                details: '将保留最新3个版本，其他版本将被永久删除'
+            }).then(confirmed => {
+                if (confirmed) {
+                    fetch(`/api/versions/cleanup?project=${encodeURIComponent(project)}&keep=3`, {
+                        method: 'DELETE'
+                    })
+                    .then(response => {
+                        if (!response.ok) {
+                            return response.text().then(text => {
+                                try {
+                                    const err = JSON.parse(text);
+                                    throw err;
+                                } catch {
+                                    throw new Error(text || `清理失败 (状态码: ${response.status})`);
+                                }
+                            });
+                        }
+                        return response.json();
+                    })
+                    .then(data => {
+                        if (data.status === 'success') {
+                            showOperationDialog({
+                                type: 'success',
+                                title: '清理成功',
+                                message: `保留 ${data.kept} 个版本`,
+                                details: '旧版本已清理完成'
+                            });
+                            loadVersions(project);
+                        } else {
+                            showError(data);
+                        }
+                    })
+                    .catch(error => {
+                        console.error('清理旧版本错误:', error);
+                        showError({
+                            title: '清理失败',
+                            message: error.message || '清理旧版本时发生错误'
+                        });
+                    });
+                }
+            });
+        }
+
+        // 删除项目处理
+        function handleDeleteProject() {
+            const project = document.getElementById('project-select').value;
+            const isActive = document.getElementById('project-status').checked;
+            
+            if (isActive) {
+                showError({
+                    title: '无法删除',
+                    message: `项目 ${project} 当前处于启用状态`,
+                    solution: '请先禁用项目再执行删除操作'
+                });
+                return;
+            }
+
+            showOperationDialog({
+                type: 'delete',
+                title: '删除项目',
+                message: `确定要删除项目 ${project} 吗？`,
+                details: '此操作不可恢复！所有版本数据将被永久删除！'
+            }).then(confirmed => {
+                if (!confirmed) return;
+                
+                fetch(`/api/project?project=${encodeURIComponent(project)}`, {
+                    method: 'DELETE'
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        return response.json().then(err => { throw err; });
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    if (data.status === 'success') {
+                        showOperationDialog({
+                            type: 'success',
+                            title: '删除成功',
+                            message: `项目 ${project} 已删除`,
+                            details: '所有相关数据已永久删除'
+                        }).then(() => {
+                            location.reload();
+                        });
+                    } else {
+                        showError(data);
+                    }
+                })
+                .catch(error => {
+                    console.error('删除项目错误:', error);
+                    showError({
+                        title: '删除失败',
+                        message: error.message || '删除项目时发生错误'
+                    });
+                });
+            });
+        }
+
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', initVersionManager);
+
+            // 统一操作对话框函数 - 与upload页面完全一致
+            function showOperationDialog(options) {
+                return new Promise((resolve) => {
+                    const modal = document.createElement('div');
+                    modal.className = 'modal';
+                    
+                    const dialog = document.createElement('div');
+                    dialog.className = 'modal-content';
+                    if (options.type) {
+                        dialog.classList.add(`operation-type-${options.type}`);
+                    }
+                    
+                    const title = document.createElement('h3');
+                    title.textContent = options.title || '确认操作';
+                    
+                    const message = document.createElement('p');
+                    message.textContent = options.message || '';
+                    
+                    const details = document.createElement('div');
+                    details.className = 'modal-details';
+                    details.innerHTML = options.details || '';
+                    details.style.display = options.details ? 'block' : 'none';
+                    
+                    const actions = document.createElement('div');
+                    actions.className = 'confirm-buttons';
+                    
+                    const cancelBtn = document.createElement('button');
+                    cancelBtn.id = 'confirmNo';
+                    cancelBtn.textContent = '取消';
+                    
+                    const confirmBtn = document.createElement('button');
+                    confirmBtn.id = 'confirmYes';
+                    confirmBtn.textContent = '确认';
+                    
+                    actions.append(cancelBtn, confirmBtn);
+                    dialog.append(title, message, details, actions);
+                    modal.appendChild(dialog);
+                    document.body.appendChild(modal);
+                    
+                    modal.style.display = 'flex';
+                    
+                    const handleConfirm = (result) => {
+                        modal.remove();
+                        resolve(result);
+                    };
+                    
+                    cancelBtn.onclick = () => handleConfirm(false);
+                    confirmBtn.onclick = () => handleConfirm(true);
+                    modal.onclick = (e) => {
+                        if (e.target === modal) {
+                            handleConfirm(false);
+                        }
+                    };
+                });
+            }
+            
+
+
+            // 加载项目版本数据（支持搜索）
+            function loadVersions(project, keyword = '', callback) {
+                let url = `/api/versions?project=${project}`;
+                if (keyword) {
+                    // 清除之前的高亮
+                    document.querySelectorAll('#versions-table td').forEach(td => {
+                        td.style.backgroundColor = '';
+                    });
+                    url += `&search=${encodeURIComponent(keyword)}`;
+                }
+                // 获取版本数据（包含项目状态）
+                fetch(url)
+                    .then(r => {
+                        if (!r.ok) throw new Error(`加载失败: ${r.status}`);
+                        return r.json();
+                    })
+                    .then(data => {
+                        // 更新版本表格
+                        const tbody = document.querySelector('#versions-table tbody');
+                        // 更新版本表格
+                        document.querySelector('#versions-table tbody').innerHTML = data.versions.map(v => `
+                            <tr ${v.active ? 'class="active-version"' : ''}>
+                                <td>${v.version || v.ver || '未知版本'}${v.active ? '<span style="color:var(--primary-dark);margin-left:4px">★</span>' : ''}</td>
+                                <td style="white-space:nowrap">${
+                                    v.upload_time_rfc3339 ? 
+                                        new Date(v.upload_time_rfc3339).toLocaleString() :
+                                        new Date(v.upload_time * 1000).toLocaleString()
+                                }</td>
+                                <td style="width:100%">${v.msg || v.change_log || '无'}</td>
+                                <td style="white-space:nowrap">
+                                        <div style="display:flex; justify-content:center; gap:4px">
+                                        <button class="btn btn-primary" onclick="downloadVersion('${project}', '${v.version || v.ver}')" title="下载此版本" style="padding:4px 8px; font-size:12px;">下载</button>
+                                        <button class="btn btn-warning" style="background:#FF9800;color:white; padding:4px 8px; font-size:12px;" onclick="rollbackVersion('${project}', '${v.version || v.ver}')" title="切换到此版本">切换</button>
+                                        <button class="btn btn-danger" onclick="deleteVersion('${project}', '${v.version || v.ver}')" title="删除此版本" style="padding:4px 8px; font-size:12px;">删除</button>
+                                    </div>
+                                </td>
+                            </tr>
+                        `).join('');
+
+                        // 更新项目状态显示
+                        const statusToggle = document.getElementById('project-status');
+                        const statusText = document.querySelector('.status-text');
+                        const uptimeDisplay = document.getElementById('project-uptime');
+                        
+                        // 统一处理status字段（支持布尔值或字符串"active"/"disabled"）
+                        const isActive = typeof data.status === 'boolean' ? 
+                            data.status : 
+                            data.status === 'active';
+                            
+                        statusToggle.checked = isActive;
+                        statusText.textContent = isActive ? '已启用' : '已禁用';
+                        uptimeDisplay.textContent = data.uptime || '--';
+                        
+                        // 立即更新开关UI状态
+                        const slider = statusToggle.nextElementSibling;
+                        if (isActive) {
+                            slider.style.backgroundColor = 'var(--primary-color)';
+                        } else {
+                            slider.style.backgroundColor = 'var(--error-color)';
+                        }
+                    
+
+                        if (callback) {
+                            callback(data);
+                        }
+
+                        // 添加项目状态切换事件
+                        document.querySelectorAll('.project-toggle').forEach(toggle => {
+                            toggle.addEventListener('click', function() {
+                                const project = this.dataset.project;
+                                const isActive = this.classList.contains('active');
+                                
+                                fetch(`/projects/${project}/set_status/${isActive}`, {
+                                    method: 'PUT',
+                                    headers: {
+                                        'Content-Type': 'application/json'
+                                    },
+                                    body: JSON.stringify({
+                                        active: !isActive
+                                    })
+                                })
+                                .then(response => response.json())
+                                .then(data => {
+                                    if (data.success) {
+                                        this.classList.toggle('active');
+                                        this.textContent = data.active ? '已启用' : '已禁用';
+                                    } else {
+                                        showError({
+                                            title: '操作失败',
+                                            message: data.message || '状态更新失败'
+                                        });
+                                    }
+                                })
+                                .catch(error => {
+                                    showError({
+                                        title: '请求错误',
+                                        message: '无法更新项目状态'
+                                    });
+                                });
+                            });
+                        });
+                }).catch(error => {
+                    console.error('加载版本数据失败:', error);
+                    showError({
+                        title: '加载失败', 
+                        message: error.message || '无法获取版本数据'
+                    });
+                    const tbody = document.querySelector('#versions-table tbody');
+                    if (tbody) {
+                        tbody.innerHTML = '<tr><td colspan="4" style="color:red">加载版本数据失败</td></tr>';
+                    }
+                });
+            }
+
+            // 下载版本
+            window.downloadVersion = function(project, version) {
+                window.open(`/api/download/file/${project}/v${version}.iec`, '_blank');
+            };
+
+            // 删除版本
+            window.deleteVersion = function(project, version) {
+                showOperationDialog({
+                    type: 'delete',
+                    title: '删除版本',
+                    message: `确定要删除版本 ${version} 吗？`,
+                    details: '此操作不可恢复！删除后将无法找回该版本'
+                }).then(confirmed => {
+                    if (confirmed) {
+                        fetch(`/api/version?project=${encodeURIComponent(project)}&version=${encodeURIComponent(version)}`, {
+                            method: 'DELETE'
+                        })
+                        .then(response => {
+                            if (!response.ok) {
+                                return response.json().then(err => { throw err; });
+                            }
+                            return response.json();
+                        })
+                        .then(data => {
+                            if (data.status === 'success') {
+                                showOperationDialog({
+                                    type: 'success',
+                                    title: '删除成功',
+                                    message: `版本 ${version} 已删除`,
+                                    details: '该版本已从系统中永久移除'
+                                });
+                                loadVersions(project);
+                            } else {
+                                showError(data);
+                            }
+                        })
+                        .catch(error => {
+                            console.error('Error:', error);
+                            if (error.errorType) {
+                                showError(error);
+                            } else {
+                                showError({
+                                    title: '删除失败',
+                                    message: '删除版本时发生错误',
+                                    solution: '请确保该版本不是当前激活版本'
+                                });
+                            }
+                        });
+                    }
+                });
+            };
+
+            function showError(errorData) {
+                const errorDialog = document.getElementById('error-dialog');
+                document.getElementById('error-title').textContent = errorData.title || '操作失败';
+                document.getElementById('error-message').textContent = errorData.message || errorData.error || '发生错误';
+                document.getElementById('error-solution').innerHTML = ''; // 确保解决方案部分为空
+                
+                if (errorData.actions) {
+                    solutionDiv.innerHTML += '<ul>' + 
+                        errorData.actions.map(a => `<li>${a}</li>`).join('') + 
+                        '</ul>';
+                }
+                
+                errorDialog.style.display = 'block';
+                // 8秒后自动消失
+                setTimeout(hideErrorDialog, 8000);
+            }
+
+            // 全局定义hideErrorDialog函数
+            window.hideErrorDialog = function() {
+                document.getElementById('error-dialog').style.display = 'none';
+                // 关闭时刷新当前项目版本
+                const project = document.getElementById('project-select').value;
+                if (project) {
+                    loadVersions(project);
+                }
+            };
+
+            // 回滚版本
+            window.rollbackVersion = function(project, version) {
+                showOperationDialog({
+                    type: 'rollback',
+                    title: '版本回滚',
+                    message: `确定要将项目 ${project} 回滚到版本 ${version} 吗？`,
+                    details: '当前版本将被替换为指定版本，请确保已备份重要数据'
+                }).then(confirmed => {
+                    if (confirmed) {
+                        fetch(`/api/version/switch?project=${encodeURIComponent(project)}&version=${encodeURIComponent(version)}`, {
+                            method: 'POST'
+                        })
+                        .then(response => {
+                            if (!response.ok) {
+                                return response.json().then(err => { throw err; });
+                            }
+                            return response.json();
+                        })
+                        .then(data => {
+                            if (data.status === 'success') {
+                                showOperationDialog({
+                                    type: 'success',
+                                    title: '回滚成功',
+                                    message: `项目 ${project} 已回滚到版本 ${version}`,
+                                    details: '系统已更新当前生效版本'
+                                });
+                                loadVersions(project);
+                            } else {
+                                showError(data);
+                            }
+                        })
+                        .catch(error => {
+                            console.error('Error:', error);
+                            if (error.errorType) {
+                                showError(error);
+                            } else {
+                                showError({
+                                    title: '回滚失败',
+                                    message: '版本回滚时发生错误',
+                                    solution: '请确保目标版本存在且文件完整'
+                                });
+                            }
+                        });
+                    }
+                });
+            };
+    
+    </script>
+
+    <script>
+        // 夜间模式切换
+        (() => {
+            const toggle = document.getElementById('darkModeToggle');
+            const isDark = localStorage.getItem('darkMode') === 'true';
+
+            document.documentElement.classList.toggle('dark-mode', isDark);
+
+            toggle.addEventListener('click', () => {
+                const newMode = !document.documentElement.classList.contains('dark-mode');
+                document.documentElement.classList.toggle('dark-mode', newMode);
+                localStorage.setItem('darkMode', newMode);
+            }, {passive: true});
+
+            toggle.innerHTML = '';
+            toggle.title = '切换昼夜模式';
+        })();
+    </script>
+
+ 
+
+    <style>
+        :root.dark-mode .footer {
+            border-color: rgba(255,255,255,0.1);
+            background: transparent !important;
+        }
+        :root.dark-mode .friend-link {
+            color: rgba(255,255,255,0.7);
+        }
+        :root.dark-mode .friend-link:hover {
+            color: var(--primary-light);
+        }
+        .friend-links-title {
+            margin-right: 8px;
+        }
+        .friend-link {
+            margin: 0 8px;
+            text-decoration: none;
+            transition: color 0.2s ease;
+            color: var(--text-color);
+        }
+        .friend-link:hover {
+            color: var(--primary-color);
+            text-decoration: underline;
+        }
+    </style>
+</body>
+</html>
+ 

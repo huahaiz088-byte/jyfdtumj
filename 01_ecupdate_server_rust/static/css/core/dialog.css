@@ -1,0 +1,300 @@
+
+#dialogOverlay.modal {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0,0,0,0.3);
+  z-index: 9999;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+  border-radius: inherit;
+}
+
+.glass-container {
+  position: relative;
+}
+
+#dialogOverlay.modal.show {
+  opacity: 1;
+  pointer-events: auto;
+  backdrop-filter: blur(2px);
+}
+
+@keyframes dialogFadeIn {
+  0% {
+    opacity: 0;
+    transform: translateY(20px) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.modal-content {
+  animation: dialogFadeIn 0.3s cubic-bezier(0.32, 0.72, 0.46, 1) forwards;
+  transform-origin: center;
+}
+
+.dark #dialogOverlay.modal {
+  background: rgba(0,0,0,0.4);
+}
+
+.dark .modal-content {
+  color: #fff;
+}
+
+.dark .dialog-title,
+.dark .dialog-message {
+  color: #fff !important;
+}
+
+#dialogOverlay.modal .modal-content {
+  --dialog-padding: 24px;
+  position: relative;
+  width: min(90vw, 500px);
+  max-height: min(80vh, 600px);
+  background: var(--dialog-bg-solid);
+  border-radius: 12px;
+  padding: var(--dialog-padding);
+  box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+  overflow: auto;
+}
+
+
+
+@media (max-height: 600px) {
+  #dialogOverlay.modal .modal-content {
+    max-height: 90vh;
+    margin-block: var(--dialog-padding);
+  }
+  .dialog-container {
+    top: 20px !important;
+    transform: translate(-50%, 0) !important;
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.modal-content h3 {
+  margin-top: 0 !important;
+  margin-bottom: 16px !important;
+  color: var(--dialog-text) !important;
+  font-size: 1.2rem !important;
+}
+
+.confirm-buttons {
+  display: flex !important;
+  justify-content: flex-end !important;
+  gap: 12px !important;
+  margin-top: 20px !important;
+}
+
+body.modal-open {
+  overflow: hidden !important;
+  position: fixed !important;
+  width: 100% !important;
+}
+
+.dialog-container {
+  position: absolute !important;
+  top: 50% !important;
+  left: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  width: min(90vw, 500px) !important;
+  max-height: min(90vh, 600px) !important;
+  background: var(--dialog-bg) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.2) !important;
+  overflow: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+.dialog-content {
+  padding: 24px;
+}
+
+.dialog-title {
+  font-size: 1.2rem;
+  margin-bottom: 16px;
+  color: var(--dialog-text);
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 16px 24px;
+  border-top: 1px solid var(--dialog-border);
+}
+
+.dialog-upload {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  animation: dialogFadeIn 0.3s cubic-bezier(0.32, 0.72, 0.46, 1) forwards;
+}
+
+.dialog-upload .modal-container {
+  position: relative;
+  z-index: 10000;
+  width: min(90%, 500px);
+  max-height: min(90%, 600px);
+}
+
+.dialog-upload .dialog-content {
+  padding: 20px;
+}
+
+.dialog-upload .dialog-title {
+  font-size: 1.3rem;
+  margin-bottom: 12px;
+  color: var(--button-primary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dialog-upload .dialog-message {
+  line-height: 1.6;
+  margin-bottom: 20px;
+  padding: 0 8px;
+}
+
+.dialog-upload .dialog-actions {
+  padding-top: 16px;
+  justify-content: space-between;
+}
+
+.confirm-buttons .btn {
+  min-width: 80px;
+  padding: 8px 16px;
+  border-radius: 6px;
+  transition: all 0.2s;
+  font-weight: 500;
+  background: transparent;
+  border: 1px solid;
+}
+
+.confirm-buttons .btn:first-child {
+  color: var(--button-primary);
+  border-color: var(--button-primary);
+}
+
+.confirm-buttons .btn:first-child:hover {
+  background: rgba(0, 120, 215, 0.1);
+}
+
+
+.confirm-buttons .btn:last-child {
+  color: var(--error-color);
+  border-color: var(--error-color);
+}
+
+.confirm-buttons .btn:last-child:hover {
+  background: rgba(198, 40, 40, 0.1);
+}
+
+
+.dark .confirm-buttons .btn:first-child {
+  color: var(--button-primary);
+  border-color: var(--button-primary);
+}
+
+.dark .confirm-buttons .btn:first-child:hover {
+  background: rgba(77, 171, 247, 0.2);
+}
+
+
+.dark .confirm-buttons .btn:last-child {
+  background: var(--error-color) !important;
+  color: white !important;
+  border-color: var(--error-color) !important;
+}
+
+.dark .confirm-buttons .btn:last-child:hover {
+  background: #e53935 !important;
+  border-color: #e53935 !important;
+}
+
+
+.dark .confirm-buttons .btn:first-child {
+  background: var(--button-primary) !important;
+  color: white !important;
+  border-color: var(--button-primary) !important;
+}
+
+.dark .confirm-buttons .btn:first-child:hover {
+  background: var(--button-primary-hover) !important;
+  border-color: var(--button-primary-hover) !important;
+}
+
+
+.dialog-type-info .dialog-title {
+  color: var(--info-color);
+}
+
+.dialog-type-warning .dialog-title {
+  color: var(--warning-color);
+}
+
+.dialog-type-error .dialog-title {
+  color: var(--error-color);
+}
+
+:root {
+  --dialog-bg: rgba(255,255,255,0.95);
+  --dialog-bg-solid: #fff;
+  --dialog-text: #333;
+  --dialog-border: #eee;
+  --info-color: #0078d7;
+  --warning-color: #ff8f00;
+  --error-color: #c62828;
+  --button-primary: #0078d7;
+  --button-primary-hover: #0061b1;
+}
+
+.dark {
+  --dialog-bg: rgba(45,45,45,0.95);
+  --dialog-bg-solid: #2d2d2d;
+  --dialog-text: #eee;
+  --dialog-border: #444;
+  --info-color: #4dabf7;
+  --warning-color: #ffc107;
+  --error-color: #f44336;
+  --button-primary: #4dabf7;
+  --button-primary-hover: #3a8fd6;
+}
+
+
+.dark #dialogOverlay.modal {
+  background: rgba(0,0,0,0.7) !important;
+}
+
+.dark .modal-content {
+  background: var(--dialog-bg) !important;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.4) !important;
+  border: 1px solid var(--dialog-border) !important;
+}
+
+.modal-content {
+  background: var(--dialog-bg) !important;
+  backdrop-filter: blur(5px);
+}
